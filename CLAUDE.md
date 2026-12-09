@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-09 为 36 个，含集成测试）
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-09 为 44 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
@@ -26,6 +26,8 @@ docker compose up -d db           # PostgreSQL 19：只监听本机 127.0.0.1:54
 mvn spring-boot:run               # http://localhost:8080 ，后台 /admin
 mvn -B -q compile                 # 只编译
 mvn -B test                       # 单元测试 + Testcontainers 集成测试（继承 `PostgresIntegrationTest`，共用一个 postgres:19 容器；没有 Docker 时自动跳过）
+                                  # 每个集成测试类只改自己的 SKU（类注释里写明），并发测试用 `Concurrently.run`
+                                  # `StripeWebhookFlowTest` 以 stripe 模式启动，真实网关连本地假 Stripe API，webhook 用真签名
 docker compose up -d --build      # 整套容器化（app + db）；构建上下文只含 pom.xml 和 src/（见 .dockerignore）
 docker compose exec db psql -U shop -d shop
 ```
@@ -108,8 +110,7 @@ CSP（`SecurityConfig.CONTENT_SECURITY_POLICY`）只允许本站脚本和样式�
 ## 待办（按优先级）
 
 1. 用 Stripe 测试密钥验证真实支付流程（Checkout + webhook，见“当前状态”）
-2. 补全 Testcontainers 集成测试：已有 `OrderPaymentFlowTest`（金额不符、并发回调、取消后付款、重复提交）；还缺 webhook 端到端（签名 + 事件幂等）和多会话并发下单不超卖
-3. 订单邮件（下单确认、发货通知）
-4. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
-5. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）
-6. 隐私政策、退换货政策页面，Cookie 提示
+2. 订单邮件（下单确认、发货通知）
+3. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
+4. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）
+5. 隐私政策、退换货政策页面，Cookie 提示

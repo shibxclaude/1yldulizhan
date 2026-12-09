@@ -6,13 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -124,7 +118,7 @@ class OrderPaymentFlowTest extends PostgresIntegrationTest {
         ShopOrder o = placeOrder(1);
         Payment p = startCheckout(o);
 
-        runConcurrently(4, () -> {
+        Concurrently.run(4, () -> {
             paymentService.handlePaymentSucceeded(p.getProviderSessionId(), "pi_race", minor(p), p.getCurrency());
             return null;
         });
@@ -195,7 +189,7 @@ class OrderPaymentFlowTest extends PostgresIntegrationTest {
         assertThat(token).isNotBlank();
         long ordersBefore = orders.count();
 
-        List<String> redirects = runConcurrently(3, () -> mvc.perform(post("/checkout").cookie(session).with(csrf())
+        List<String> redirects = Concurrently.run(3, () -> mvc.perform(post("/checkout").cookie(session).with(csrf())
                         .param("checkoutToken", token)
                         .param("email", "double@example.com").param("fullName", "Double Click")
                         .param("line1", "1 Main St").param("city", "Austin")
@@ -262,27 +256,5 @@ class OrderPaymentFlowTest extends PostgresIntegrationTest {
 
     private int stock() {
         return jdbc.queryForObject("select stock from product_variants where sku = ?", Integer.class, SKU);
-    }
-
-    private static <T> List<T> runConcurrently(int n, Callable<T> task) throws Exception {
-        ExecutorService pool = Executors.newFixedThreadPool(n);
-        try {
-            CountDownLatch start = new CountDownLatch(1);
-            List<Future<T>> futures = new ArrayList<>();
-            for (int i = 0; i < n; i++) {
-                futures.add(pool.submit(() -> {
-                    start.await();
-                    return task.call();
-                }));
-            }
-            start.countDown();
-            List<T> results = new ArrayList<>();
-            for (Future<T> f : futures) {
-                results.add(f.get());
-            }
-            return results;
-        } finally {
-            pool.shutdownNow();
-        }
     }
 }
