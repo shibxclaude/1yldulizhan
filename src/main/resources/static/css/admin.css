@@ -220,6 +220,8 @@ details.more .form-grid { gap: var(--space-4); }
 .flash:empty { display: none; }
 .alert { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); border: 1px solid; }
 .alert.error { background: var(--color-danger-tint); color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 25%, var(--color-surface)); }
+.alert.warn { background: var(--color-warning-tint); color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 25%, var(--color-surface)); }
+.alert.warn a { color: inherit; font-weight: 600; }
 .alert.ok { background: var(--color-success-tint); color: var(--color-success); border-color: color-mix(in srgb, var(--color-success) 25%, var(--color-surface)); }
 .alert .icon { margin-top: 2px; }
 
@@ -256,6 +258,7 @@ table.data .row-link { font-weight: 600; }
 .badge.plain::before { display: none; }
 .s-PENDING_PAYMENT { background: var(--color-warning-tint); color: var(--color-warning); }
 .s-PAID { background: var(--color-info-tint); color: var(--color-info); }
+.s-PAYMENT_REVIEW { background: var(--color-danger-tint); color: var(--color-danger); }
 .s-SHIPPED { background: var(--color-shipped-tint); color: var(--color-shipped); }
 .s-COMPLETED, .p-ACTIVE, .u-on { background: var(--color-success-tint); color: var(--color-success); }
 .s-CANCELLED, .s-REFUNDED, .p-ARCHIVED, .u-off { background: var(--color-neutral-tint); color: var(--color-text-muted); }
@@ -263,6 +266,7 @@ table.data .row-link { font-weight: 600; }
 .tag { display: inline-flex; align-items: center; padding: 0 6px; border-radius: var(--radius-sm); font-size: var(--fs-caption); border: 1px solid var(--color-border-strong); color: var(--color-text-muted); margin-left: 6px; vertical-align: 1px; }
 
 /* ---------- dashboard ---------- */
+.dash-alert { margin-bottom: var(--space-4); }
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
 @media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 1199px) { .layout-2.dash { grid-template-columns: minmax(0, 1fr); } }

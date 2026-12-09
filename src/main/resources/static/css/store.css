@@ -681,7 +681,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 4px 12px; border: 2px solid currentColor; border-radius: var(--radius-sm); rotate: -3deg; background: var(--color-sheet);
 }
 .status-stamp.small { font-size: var(--text-fine); padding: 1px 8px; rotate: 0deg; border-width: 1.5px; }
-.s-PENDING_PAYMENT { color: #8a5300; }
+.s-PENDING_PAYMENT, .s-PAYMENT_REVIEW { color: #8a5300; }
 .s-PAID, .s-COMPLETED { color: var(--color-success); }
 .s-SHIPPED { color: var(--color-primary); }
 .s-CANCELLED, .s-REFUNDED { color: var(--color-text-muted); border-style: dashed; }

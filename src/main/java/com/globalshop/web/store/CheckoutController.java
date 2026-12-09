@@ -29,8 +29,11 @@ public class CheckoutController {
     private final CartService cartService;
     private final OrderService orderService;
     private final PaymentService paymentService;
+    private final CheckoutTokens checkoutTokens;
 
-    public CheckoutController(Cart cart, CartService cartService, OrderService orderService, PaymentService paymentService) {
+    public CheckoutController(Cart cart, CartService cartService, OrderService orderService, PaymentService paymentService,
+                              CheckoutTokens checkoutTokens) {
+        this.checkoutTokens = checkoutTokens;
         this.cart = cart;
         this.cartService = cartService;
         this.orderService = orderService;
@@ -47,6 +50,7 @@ public class CheckoutController {
             return "redirect:/cart";
         }
         CheckoutForm form = new CheckoutForm();
+        form.setCheckoutToken(checkoutTokens.issue());
         if (user != null) {
             form.setEmail(user.getUsername());
             form.setFullName(user.getFullName());
@@ -61,19 +65,45 @@ public class CheckoutController {
         if (binding.hasErrors()) {
             return render(cartService.view(cart), model);
         }
+        String token = form.getCheckoutToken();
         ShopOrder order;
-        try {
-            order = orderService.placeOrder(cart, form, user == null ? null : user.getId());
-        } catch (BusinessException e) {
-            ra.addFlashAttribute("error", e.getMessage());
+        // One order per checkout page: a second submit of the same page (double click, back button, another
+        // tab racing this one) waits here, then finds the order the first submit placed.
+        if (!checkoutTokens.lock()) {
+            ra.addFlashAttribute("error", "We're still placing your previous order. Please check your email or try again.");
             return "redirect:/cart";
         }
-        cart.clear();
         try {
-            return "redirect:" + paymentService.startCheckout(order.getOrderNo(), order.getAccessToken());
+            CheckoutTokens.PlacedOrder already = checkoutTokens.placedWith(token);
+            if (already != null) {
+                return startPayment(already.orderNo(), already.accessToken(), ra);
+            }
+            if (!checkoutTokens.isOpen(token)) {
+                ra.addFlashAttribute("error", "Your checkout page expired. Please review your order and place it again.");
+                return "redirect:/checkout";
+            }
+            try {
+                order = orderService.placeOrder(cart, form, user == null ? null : user.getId());
+            } catch (BusinessException e) {
+                ra.addFlashAttribute("error", e.getMessage());
+                return "redirect:/cart";
+            }
+            checkoutTokens.markPlaced(token, order.getOrderNo(), order.getAccessToken());
+            cart.clear();
+        } finally {
+            checkoutTokens.unlock();
+        }
+        return startPayment(order.getOrderNo(), order.getAccessToken(), ra);
+    }
+
+    /** Sends the shopper to the payment page (an open checkout session is reused), or to the order page. */
+    private String startPayment(String orderNo, String accessToken, RedirectAttributes ra) {
+        try {
+            return "redirect:" + paymentService.startCheckout(orderNo, accessToken);
         } catch (BusinessException e) {
             ra.addFlashAttribute("error", e.getMessage());
-            return "redirect:/orders/" + order.getOrderNo() + "?token=" + order.getAccessToken();
+            ra.addAttribute("token", accessToken);
+            return "redirect:/orders/" + orderNo;
         }
     }
 

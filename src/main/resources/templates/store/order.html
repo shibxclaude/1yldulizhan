@@ -20,6 +20,10 @@
         <div class="alert ok" th:if="${order.status.name() == 'PAID'}" role="status">
             <span>Thank you! Your payment was received. We'll email <strong th:text="${order.email}"></strong> when your order ships.</span>
         </div>
+        <div class="alert info" th:if="${order.status.name() == 'PAYMENT_REVIEW'}" role="status">
+            <span>We've received your payment and are reviewing this order. We'll contact you at
+            <strong th:text="${order.email}"></strong> shortly; there's nothing you need to do.</span>
+        </div>
         <div class="alert info" th:if="${processing}" role="status">
             <span>We're confirming your payment. This usually takes a few seconds —
             <a th:href="@{/orders/{n}(n=${order.orderNo}, token=${token}, paid=1)}">refresh this page</a>.</span>

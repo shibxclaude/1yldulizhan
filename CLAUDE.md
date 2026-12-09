@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 13 个用例全过
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-09 为 22 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
@@ -25,7 +25,7 @@ cp .env.example .env              # 填 ADMIN_PASSWORD（≥10 位，不加引�
 docker compose up -d db           # PostgreSQL 19：localhost:5432，库/用户/密码都是 shop（compose 文件要求 ADMIN_PASSWORD，没有 .env 时先 export）
 mvn spring-boot:run               # http://localhost:8080 ，后台 /admin
 mvn -B -q compile                 # 只编译
-mvn -B test                       # 单元测试
+mvn -B test                       # 单元测试 + Testcontainers 集成测试（OrderPaymentFlowTest 起一个 postgres:19 容器；没有 Docker 时自动跳过）
 docker compose up -d --build      # 整套容器化（app + db）；构建上下文只含 pom.xml 和 src/（见 .dockerignore）
 docker compose exec db psql -U shop -d shop
 ```
@@ -54,7 +54,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 
 模板：`templates/store`（英文）、`templates/admin`（中文）、`templates/payment`。样式：`static/css/store.css`、`static/css/admin.css`。
 脚本：`static/js/app.js`（前后台共用的渐进增强：图库、数量加减、防重复提交、`data-confirm`、未保存提醒）；页面不开 JS 也必须能用。字体自托管在 `static/fonts/`（Archivo、Courier Prime）。
-数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）。
+数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）、`V3__order_stock_reserved.sql`（订单是否占着库存）。
 
 ## 前端设计
 
@@ -66,7 +66,11 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 
 ## 订单与支付流程
 
-状态：`PENDING_PAYMENT → PAID → SHIPPED → COMPLETED`；`PENDING_PAYMENT → CANCELLED`（超时 / 顾客 / 后台）；`PAID/SHIPPED/COMPLETED → REFUNDED`。
+状态：`PENDING_PAYMENT → PAID → SHIPPED → COMPLETED`；`PENDING_PAYMENT → CANCELLED`（超时 / 顾客 / 后台）；`PAID/PAYMENT_REVIEW/SHIPPED/COMPLETED → REFUNDED`。
+
+`PAYMENT_REVIEW`（待核对款项）：钱已到账但订单不能自动往下走，等管理员“确认收款”（→ `PAID`）或退款。三种情况会进入：实付金额/币种和支付记录不一致；顾客或后台取消后又收到付款；超时取消后收到付款但库存已不够。只有“超时取消后付款且库存还在”才直接恢复为 `PAID`。过期任务只处理 `PENDING_PAYMENT`，不会动 `PAYMENT_REVIEW`。
+
+`orders.stock_reserved`：订单当前是否占着仓库里的库存。下单置 true；发货、取消、退款返还库存后置 false。返还库存只看这个标志，不要再按状态推断。
 
 1. `OrderService.placeOrder` 按购物车实时价格建单，逐个 `decreaseStock` 原子扣库存，任何一个失败整单回滚。
 2. `PaymentService.startCheckout` 创建支付会话（还没过期的会话会复用），并把订单过期时间延到会话过期之后。
@@ -79,6 +83,8 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 - 后台改库存按差量：SKU 表单带 `originalStock`（打开表单时的库存），保存时用 `adjustStock` 加上 `stock - originalStock`，不会覆盖表单打开期间卖掉的库存。
 - 改订单状态前必须先用 `findForUpdateById` / `findForUpdateByOrderNo` 锁住订单行。
 - 支付结果只认 webhook / 网关回调。webhook 先 `registerEvent` 做幂等，并且和业务变更在同一个事务里。
+- 处理支付回调时先锁订单行，再从数据库重新读 `Payment`（`PaymentService.fresh`）。open-in-view 下同一请求里先读过的实体是旧的，锁之前读到的状态不能用来判断是否已处理。
+- 结账表单带一次性 `checkoutToken`（`CheckoutTokens`，session 级），同一页面重复提交只会下一单，后续提交跳到第一单的支付页。
 - 回调的金额和币种必须与 `Payment` 记录一致，才能置为已支付。
 - 订单明细是快照（名称、SKU、单价），不要改成关联商品的实时数据。
 - 游客订单链接靠 `accessToken`，比较时用 `OrderService.tokenMatches`（常量时间）。
@@ -98,7 +104,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 ## 待办（按优先级）
 
 1. 用 Stripe 测试密钥验证真实支付流程（Checkout + webhook，见“当前状态”）
-2. Testcontainers 集成测试：下单扣库存、超时取消返库存、webhook 幂等和金额校验、并发下单不超卖
+2. 补全 Testcontainers 集成测试：已有 `OrderPaymentFlowTest`（金额不符、并发回调、取消后付款、重复提交）；还缺 webhook 端到端（签名 + 事件幂等）和多会话并发下单不超卖
 3. 订单邮件（下单确认、发货通知）
 4. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
 5. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）

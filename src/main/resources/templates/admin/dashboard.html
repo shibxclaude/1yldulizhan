@@ -9,6 +9,12 @@
     </div>
     <div th:replace="~{admin/fragments :: flash}"></div>
 
+    <div class="alert warn dash-alert" th:if="${stats.paymentReview() > 0}" role="status">
+        <svg class="icon" aria-hidden="true"><use href="#a-alert"/></svg>
+        <span><strong th:text="${stats.paymentReview()}">1</strong> 笔订单款项待核对：已收到付款，但需要人工确认收款或退款。
+            <a th:href="@{/admin/orders(status='PAYMENT_REVIEW')}">去处理 →</a></span>
+    </div>
+
     <div class="kpis">
         <a class="panel kpi" th:href="@{/admin/orders(status='PAID')}" th:classappend="${stats.toShip() > 0} ? 'attention'">
             <span class="k-label">待发货</span>

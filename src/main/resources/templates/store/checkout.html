@@ -11,6 +11,7 @@
 
     <div class="till">
         <form th:action="@{/checkout}" th:object="${form}" method="post" class="checkout-form" novalidate>
+            <input type="hidden" th:field="*{checkoutToken}">
             <p class="signin-hint" th:if="${currentUser == null}">
                 Have an account? <a th:href="@{/login}">Sign in</a> to track your orders, or continue as a guest.
             </p>

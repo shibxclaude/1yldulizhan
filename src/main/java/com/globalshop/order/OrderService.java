@@ -42,6 +42,8 @@ public class OrderService {
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
     private static final DateTimeFormatter NO_FORMAT = DateTimeFormatter.ofPattern("yyMMddHHmmss").withZone(ZoneOffset.UTC);
     private static final SecureRandom RANDOM = new SecureRandom();
+    /** cancelReason written by the expiry job; a payment arriving after it is assumed still wanted. */
+    static final String TIMEOUT_REASON = "Payment timeout";
     private static final EnumSet<OrderStatus> REVENUE_STATUSES =
             EnumSet.of(OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.COMPLETED);
 
@@ -88,6 +90,7 @@ public class OrderService {
                 form.getCity().trim(), trimToNull(form.getState()), form.getPostalCode().trim(), form.getCountry()));
         order.setCustomerNote(trimToNull(form.getNote()));
         order.setExpiresAt(now.plus(paymentTimeout));
+        order.setStockReserved(true);
 
         for (CartLine line : view.lines()) {
             if (variants.decreaseStock(line.variantId(), line.quantity()) == 0) {
@@ -161,7 +164,7 @@ public class OrderService {
     public void cancelIfExpired(Long orderId) {
         orders.findForUpdateById(orderId).ifPresent(o -> {
             if (o.getStatus() == OrderStatus.PENDING_PAYMENT && o.getExpiresAt().isBefore(Instant.now())) {
-                cancel(o, "Payment timeout");
+                cancel(o, TIMEOUT_REASON);
             }
         });
     }
@@ -171,26 +174,33 @@ public class OrderService {
         return orders.findExpiredIds(OrderStatus.PENDING_PAYMENT, Instant.now(), PageRequest.of(0, limit));
     }
 
-    /** Called by PaymentService (inside its transaction, with the order row locked) once money has been captured. */
+    /**
+     * Called by PaymentService (inside its transaction, with the order row locked) once money matching the
+     * order total has been captured.
+     */
     public void onPaymentSucceeded(ShopOrder o, String paymentRef) {
-        Instant now = Instant.now();
         switch (o.getStatus()) {
             case PENDING_PAYMENT -> {
                 o.setStatus(OrderStatus.PAID);
-                o.setPaidAt(now);
+                o.setPaidAt(Instant.now());
                 log.info("Order {} paid ({})", o.getOrderNo(), paymentRef);
             }
             case CANCELLED -> {
-                // Payment arrived after the order timed out: try to re-reserve the stock.
-                boolean reserved = reserveAgain(o);
-                o.setStatus(OrderStatus.PAID);
-                o.setPaidAt(now);
-                o.setCancelledAt(null);
-                o.setCancelReason(null);
-                o.appendAdminNote(reserved
-                        ? "[系统] 订单超时取消后收到付款，已重新锁定库存。"
-                        : "[系统] 订单超时取消后收到付款，但库存不足，请人工补货或退款。");
-                log.warn("Order {} paid after cancellation; stock re-reserved={}", o.getOrderNo(), reserved);
+                boolean timedOut = TIMEOUT_REASON.equals(o.getCancelReason());
+                String why = timedOut ? "订单超时取消后收到付款 " + paymentRef
+                        : "订单已取消（" + o.getCancelReason() + "）后收到付款 " + paymentRef;
+                boolean reserved = reopenCancelled(o);
+                if (timedOut && reserved) {
+                    // The shopper just paid late: nothing to decide, carry on as a normal paid order.
+                    o.setStatus(OrderStatus.PAID);
+                    o.appendAdminNote("[系统] " + why + "，已重新锁定库存。");
+                } else {
+                    // Either the shopper (or an admin) had cancelled on purpose, or the goods are gone.
+                    holdForReview(o, why + (reserved ? "，库存已重新锁定" : "，但库存不足")
+                            + "。请联系顾客后确认收款（转为待发货）或退款。");
+                }
+                log.warn("Order {} paid after cancellation; status now {}, stock re-reserved={}",
+                        o.getOrderNo(), o.getStatus(), reserved);
             }
             default -> {
                 o.appendAdminNote("[系统] 检测到重复付款 " + paymentRef + "，请核实并退款。");
@@ -199,12 +209,29 @@ public class OrderService {
         }
     }
 
+    /**
+     * Called by PaymentService (row locked) when money was captured but the amount or currency differs from
+     * the payment record. The order must not ship, and must not be auto-cancelled either: the money is real.
+     */
+    public void onPaymentMismatch(ShopOrder o, String detail) {
+        switch (o.getStatus()) {
+            case PENDING_PAYMENT -> holdForReview(o, "支付金额不一致：" + detail + "。核对无误可确认收款，否则请退款。");
+            case CANCELLED -> {
+                boolean reserved = reopenCancelled(o);
+                holdForReview(o, "订单取消后收到金额不一致的付款：" + detail
+                        + (reserved ? "，库存已重新锁定" : "，库存不足") + "。请核对后确认收款或退款。");
+            }
+            default -> o.appendAdminNote("[系统] 收到金额不一致的额外付款：" + detail + "，请核实并退款。");
+        }
+        log.error("Payment mismatch on order {} (status now {}): {}", o.getOrderNo(), o.getStatus(), detail);
+    }
+
     /** Called by PaymentService after a refund succeeded (row locked). */
     public void onRefunded(ShopOrder o) {
         if (!o.getStatus().isRefundable()) {
             return;
         }
-        if (o.getStatus() == OrderStatus.PAID) {
+        if (o.isStockReserved()) {
             // Not shipped yet: goods are still in the warehouse.
             releaseStock(o);
         }
@@ -212,10 +239,30 @@ public class OrderService {
         o.appendAdminNote("[系统] 已退款 " + DateTimeFormatter.ISO_INSTANT.format(Instant.now()));
     }
 
+    private void holdForReview(ShopOrder o, String note) {
+        o.setStatus(OrderStatus.PAYMENT_REVIEW);
+        o.setPaidAt(Instant.now());
+        o.appendAdminNote("[系统] " + note);
+    }
+
+    /** Undoes a cancellation because money arrived; returns whether the stock could be reserved again. */
+    private boolean reopenCancelled(ShopOrder o) {
+        boolean reserved = reserveAgain(o);
+        o.setStockReserved(reserved);
+        o.setCancelledAt(null);
+        o.setCancelReason(null);
+        o.setPaidAt(Instant.now());
+        return reserved;
+    }
+
     private void releaseStock(ShopOrder o) {
+        if (!o.isStockReserved()) {
+            return;
+        }
         for (OrderItem item : o.getItems()) {
             variants.increaseStock(item.getVariantId(), item.getQuantity());
         }
+        o.setStockReserved(false);
     }
 
     private boolean reserveAgain(ShopOrder o) {
@@ -266,6 +313,7 @@ public class OrderService {
         if (o.getStatus() == OrderStatus.PAID) {
             o.setStatus(OrderStatus.SHIPPED);
             o.setShippedAt(Instant.now());
+            o.setStockReserved(false); // the goods have left the warehouse
         }
     }
 
@@ -277,6 +325,23 @@ public class OrderService {
         }
         o.setStatus(OrderStatus.COMPLETED);
         o.setCompletedAt(Instant.now());
+    }
+
+    /** Admin accepts a payment held for review: the order becomes a normal paid order, ready to ship. */
+    @Transactional
+    public void confirmPayment(Long id) {
+        ShopOrder o = lock(id);
+        if (o.getStatus() != OrderStatus.PAYMENT_REVIEW) {
+            throw new BusinessException("只有待核对款项的订单可以确认收款");
+        }
+        if (!o.isStockReserved()) {
+            if (!reserveAgain(o)) {
+                throw new BusinessException("库存不足，无法确认收款。请先补货，或直接退款。");
+            }
+            o.setStockReserved(true);
+        }
+        o.setStatus(OrderStatus.PAID);
+        o.appendAdminNote("[系统] 管理员已确认收款 " + DateTimeFormatter.ISO_INSTANT.format(Instant.now()));
     }
 
     @Transactional
@@ -302,6 +367,7 @@ public class OrderService {
         return new DashboardStats(
                 orders.countByStatus(OrderStatus.PENDING_PAYMENT),
                 orders.countByStatus(OrderStatus.PAID),
+                orders.countByStatus(OrderStatus.PAYMENT_REVIEW),
                 orders.countByCreatedAtGreaterThanEqual(startOfDay),
                 orders.countPaidSince(since30d, REVENUE_STATUSES),
                 orders.sumRevenueSince(since30d, REVENUE_STATUSES),

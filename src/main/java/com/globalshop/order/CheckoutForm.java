@@ -124,4 +124,15 @@ public class CheckoutForm {
     public void setNote(String note) {
         this.note = note;
     }
+
+    /** One-time token of the rendered checkout page (see CheckoutTokens); not a user field. */
+    private String checkoutToken;
+
+    public String getCheckoutToken() {
+        return checkoutToken;
+    }
+
+    public void setCheckoutToken(String checkoutToken) {
+        this.checkoutToken = checkoutToken;
+    }
 }

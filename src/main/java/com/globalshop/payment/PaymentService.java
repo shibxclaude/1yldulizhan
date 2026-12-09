@@ -22,6 +22,8 @@ import com.globalshop.order.OrderService;
 import com.globalshop.order.OrderStatus;
 import com.globalshop.order.ShopOrder;
 
+import jakarta.persistence.EntityManager;
+
 @Service
 public class PaymentService {
 
@@ -33,9 +35,12 @@ public class PaymentService {
     private final OrderRepository orders;
     private final OrderService orderService;
     private final ShopProperties props;
+    private final EntityManager entityManager;
 
     public PaymentService(PaymentGateway gateway, PaymentRepository payments, PaymentEventRepository paymentEvents,
-                          OrderRepository orders, OrderService orderService, ShopProperties props) {
+                          OrderRepository orders, OrderService orderService, ShopProperties props,
+                          EntityManager entityManager) {
+        this.entityManager = entityManager;
         this.gateway = gateway;
         this.payments = payments;
         this.paymentEvents = paymentEvents;
@@ -107,27 +112,29 @@ public class PaymentService {
         return true;
     }
 
-    /** Money captured for a checkout session. Idempotent. */
+    /**
+     * Money captured for a checkout session. Idempotent, also under concurrent calls: the order row is
+     * locked first and the payment is re-read after that, so a second caller sees SUCCEEDED and stops.
+     */
     @Transactional
     public void handlePaymentSucceeded(String sessionId, String providerPaymentId, long amountMinor, String currency) {
-        Payment payment = payments.findByProviderSessionId(sessionId).orElse(null);
-        if (payment == null) {
+        Long orderId = payments.findOrderIdByProviderSessionId(sessionId).orElse(null);
+        if (orderId == null) {
             log.warn("Payment succeeded for unknown session {}", sessionId);
             return;
         }
+        ShopOrder order = lockOrder(orderId);
+        Payment payment = fresh(payments.findByProviderSessionId(sessionId).orElseThrow());
         if (payment.getStatus() == PaymentStatus.SUCCEEDED || payment.getStatus() == PaymentStatus.REFUNDED) {
             return;
         }
-        ShopOrder order = orders.findForUpdateById(payment.getOrder().getId()).orElseThrow();
 
         long expected = Money.toMinorUnits(payment.getAmount(), payment.getCurrency());
         payment.setProviderPaymentId(providerPaymentId);
         payment.setStatus(PaymentStatus.SUCCEEDED);
         if (expected != amountMinor || !payment.getCurrency().equalsIgnoreCase(currency)) {
-            order.appendAdminNote("[系统] 支付金额不一致：应付 " + expected + " " + payment.getCurrency()
-                    + "，实付 " + amountMinor + " " + currency + "（" + providerPaymentId + "），请人工核对。");
-            log.error("Amount mismatch on order {}: expected {} {}, got {} {}",
-                    order.getOrderNo(), expected, payment.getCurrency(), amountMinor, currency);
+            orderService.onPaymentMismatch(order, "应付 " + expected + " " + payment.getCurrency()
+                    + "，实付 " + amountMinor + " " + currency + "（" + providerPaymentId + "，单位为最小货币单位）");
             return;
         }
         orderService.onPaymentSucceeded(order, providerPaymentId);
@@ -145,12 +152,13 @@ public class PaymentService {
     /** A refund made outside the admin console (e.g. in the Stripe dashboard). */
     @Transactional
     public void handleRefundedByProvider(String providerPaymentId) {
-        payments.findFirstByProviderPaymentId(providerPaymentId).ifPresent(p -> {
+        payments.findFirstByProviderPaymentId(providerPaymentId).ifPresent(found -> {
+            ShopOrder order = lockOrder(found.getOrder().getId());
+            Payment p = fresh(found);
             if (p.getStatus() != PaymentStatus.SUCCEEDED) {
                 return;
             }
             p.setStatus(PaymentStatus.REFUNDED);
-            ShopOrder order = orders.findForUpdateById(p.getOrder().getId()).orElseThrow();
             orderService.onRefunded(order);
         });
     }
@@ -158,7 +166,7 @@ public class PaymentService {
     /** Full refund initiated from the admin console. */
     @Transactional
     public void refundByAdmin(Long orderId) {
-        ShopOrder order = orders.findForUpdateById(orderId).orElseThrow(() -> new NotFoundException("订单不存在"));
+        ShopOrder order = fresh(orders.findForUpdateById(orderId).orElseThrow(() -> new NotFoundException("订单不存在")));
         if (!order.getStatus().isRefundable()) {
             throw new BusinessException("当前状态不能退款");
         }
@@ -168,6 +176,20 @@ public class PaymentService {
         payment.setStatus(PaymentStatus.REFUNDED);
         orderService.onRefunded(order);
         log.info("Order {} refunded by admin", order.getOrderNo());
+    }
+
+    /** Locks the order row and returns it with its current state, even if it was loaded earlier in this request. */
+    private ShopOrder lockOrder(Long orderId) {
+        return fresh(orders.findForUpdateById(orderId).orElseThrow());
+    }
+
+    /**
+     * With open-in-view the persistence context lives for the whole request, so an entity read before a lock
+     * was taken (e.g. by the mock payment page) would be returned stale. Re-read it from the database.
+     */
+    private <T> T fresh(T entity) {
+        entityManager.refresh(entity);
+        return entity;
     }
 
     /** After an order is cancelled, close any checkout page still open for it. */

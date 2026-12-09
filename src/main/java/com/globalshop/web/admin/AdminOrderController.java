@@ -62,6 +62,11 @@ public class AdminOrderController {
         return run(id, ra, () -> orderService.complete(id), "订单已完成");
     }
 
+    @PostMapping("/{id}/confirm-payment")
+    public String confirmPayment(@PathVariable Long id, RedirectAttributes ra) {
+        return run(id, ra, () -> orderService.confirmPayment(id), "已确认收款，订单转为待发货");
+    }
+
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable Long id, @RequestParam(required = false) String reason, RedirectAttributes ra) {
         return run(id, ra, () -> orderService.cancelByAdmin(id, reason), "订单已取消，库存已释放");

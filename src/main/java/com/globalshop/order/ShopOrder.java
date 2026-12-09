@@ -86,6 +86,10 @@ public class ShopOrder extends BaseEntity {
     @Column(name = "cancel_reason")
     private String cancelReason;
 
+    /** True while units deducted for this order are still in the warehouse (not shipped, cancelled or refunded). */
+    @Column(name = "stock_reserved", nullable = false)
+    private boolean stockReserved;
+
     @Version
     private long version;
 
@@ -277,6 +281,14 @@ public class ShopOrder extends BaseEntity {
 
     public void setCancelReason(String cancelReason) {
         this.cancelReason = cancelReason;
+    }
+
+    public boolean isStockReserved() {
+        return stockReserved;
+    }
+
+    public void setStockReserved(boolean stockReserved) {
+        this.stockReserved = stockReserved;
     }
 
     public List<OrderItem> getItems() {
