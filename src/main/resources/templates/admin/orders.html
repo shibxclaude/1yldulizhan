@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('订单')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content">
+    <h1>订单</h1>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <form class="filters" method="get" th:action="@{/admin/orders}">
+        <input name="q" th:value="${q}" placeholder="订单号或邮箱">
+        <select name="status">
+            <option value="">全部状态</option>
+            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == status}"></option>
+        </select>
+        <button type="submit">筛选</button>
+    </form>
+
+    <table class="panel">
+        <thead><tr><th>订单号</th><th>下单时间</th><th>客户</th><th>收货国家</th><th>件数</th><th>状态</th><th class="r">金额</th></tr></thead>
+        <tbody>
+        <tr th:each="o : ${page.content}">
+            <td><a th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.orderNo}"></a></td>
+            <td class="muted small" th:text="${@fmt.dt(o.createdAt)}"></td>
+            <td th:text="${o.email}"></td>
+            <td th:text="${o.shippingAddress.country}"></td>
+            <td th:text="${o.itemCount}"></td>
+            <td><span class="status" th:classappend="'s-' + ${o.status}" th:text="${o.status.label}"></span></td>
+            <td class="r" th:text="${@fmt.money(o.total, o.currency)}"></td>
+        </tr>
+        <tr th:if="${page.isEmpty()}"><td colspan="7" class="muted">没有订单</td></tr>
+        </tbody>
+    </table>
+    <nav th:replace="~{admin/fragments :: pager(${page}, '/admin/orders')}"></nav>
+</main>
+</body>
+</html>

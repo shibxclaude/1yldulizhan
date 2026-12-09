@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('用户')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content">
+    <h1>用户</h1>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <form class="filters" method="get" th:action="@{/admin/users}">
+        <input name="q" th:value="${q}" placeholder="按邮箱搜索">
+        <button type="submit">搜索</button>
+    </form>
+
+    <table class="panel">
+        <thead><tr><th>邮箱</th><th>姓名</th><th>注册时间</th><th>角色</th><th>状态</th></tr></thead>
+        <tbody>
+        <tr th:each="u : ${page.content}">
+            <td th:text="${u.email}"></td>
+            <td th:text="${u.fullName}"></td>
+            <td class="muted small" th:text="${@fmt.dt(u.createdAt)}"></td>
+            <td>
+                <form method="post" class="inline" th:action="@{/admin/users/{id}/role(id=${u.id})}">
+                    <select name="role" onchange="if (confirm('修改角色？')) this.form.submit(); else this.form.reset();">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}" th:selected="${r == u.role}"></option>
+                    </select>
+                </form>
+            </td>
+            <td>
+                <form method="post" class="inline" th:action="@{/admin/users/{id}/enabled(id=${u.id})}">
+                    <input type="hidden" name="enabled" th:value="${!u.enabled}">
+                    <span th:text="${u.enabled ? '正常' : '已禁用'}"></span>
+                    <button type="submit" class="linklike" th:text="${u.enabled ? '禁用' : '启用'}"></button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${page.isEmpty()}"><td colspan="5" class="muted">没有用户</td></tr>
+        </tbody>
+    </table>
+    <nav th:replace="~{admin/fragments :: pager(${page}, '/admin/users')}"></nav>
+</main>
+</body>
+</html>

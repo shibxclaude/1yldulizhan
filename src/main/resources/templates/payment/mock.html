@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Test payment</title>
+    <link rel="stylesheet" th:href="@{/css/store.css}">
+</head>
+<body>
+<main class="container auth">
+    <div class="alert info">TEST MODE — mock payment provider. No money is charged.</div>
+    <h1>Pay <span th:text="${@fmt.money(payment.amount, payment.currency)}"></span></h1>
+    <p class="muted" th:text="'Order ' + ${order.orderNo} + ' · ' + ${order.email}"></p>
+    <p th:if="${payment.status.name() != 'CREATED'}" class="alert error"
+       th:text="'This session is ' + ${payment.status}"></p>
+    <form th:if="${payment.status.name() == 'CREATED'}"
+          th:action="@{/payment/mock/{id}/pay(id=${payment.providerSessionId})}" method="post">
+        <button type="submit" class="btn wide">Simulate successful payment</button>
+    </form>
+    <form th:action="@{/payment/mock/{id}/cancel(id=${payment.providerSessionId})}" method="post">
+        <button type="submit" class="linklike">← Back to order</button>
+    </form>
+</main>
+</body>
+</html>

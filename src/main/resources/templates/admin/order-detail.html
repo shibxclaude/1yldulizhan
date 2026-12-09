@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('订单 ' + ${order.orderNo})}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content">
+    <p><a th:href="@{/admin/orders}">← 订单列表</a></p>
+    <div class="page-head">
+        <h1 th:text="'订单 ' + ${order.orderNo}"></h1>
+        <span class="status big" th:classappend="'s-' + ${order.status}" th:text="${order.status.label}"></span>
+    </div>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <div class="two-col">
+        <div>
+            <section class="panel">
+                <h2>商品</h2>
+                <table>
+                    <thead><tr><th>商品</th><th>SKU</th><th>单价</th><th>数量</th><th class="r">小计</th></tr></thead>
+                    <tbody>
+                    <tr th:each="i : ${order.items}">
+                        <td><a th:href="@{/admin/products/{id}(id=${i.productId})}" th:text="${i.displayName}"></a></td>
+                        <td class="muted" th:text="${i.sku}"></td>
+                        <td th:text="${@fmt.money(i.unitPrice, order.currency)}"></td>
+                        <td th:text="${i.quantity}"></td>
+                        <td class="r" th:text="${@fmt.money(i.lineTotal, order.currency)}"></td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr><td colspan="4" class="r">商品小计</td><td class="r" th:text="${@fmt.money(order.subtotal, order.currency)}"></td></tr>
+                    <tr><td colspan="4" class="r">运费</td><td class="r" th:text="${@fmt.money(order.shippingFee, order.currency)}"></td></tr>
+                    <tr><td colspan="4" class="r"><strong>合计</strong></td><td class="r"><strong th:text="${@fmt.money(order.total, order.currency)}"></strong></td></tr>
+                    </tfoot>
+                </table>
+            </section>
+
+            <section class="panel">
+                <h2>支付记录</h2>
+                <table>
+                    <thead><tr><th>时间</th><th>通道</th><th>会话 / 支付 ID</th><th>状态</th><th class="r">金额</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${payments}">
+                        <td class="small" th:text="${@fmt.dt(p.createdAt)}"></td>
+                        <td th:text="${p.provider}"></td>
+                        <td class="small mono">
+                            <div th:text="${p.providerSessionId}"></div>
+                            <div class="muted" th:text="${p.providerPaymentId}"></div>
+                        </td>
+                        <td th:text="${p.status.label}"></td>
+                        <td class="r" th:text="${@fmt.money(p.amount, p.currency)}"></td>
+                    </tr>
+                    <tr th:if="${payments.isEmpty()}"><td colspan="5" class="muted">暂无支付记录</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="panel">
+                <h2>时间线</h2>
+                <ul class="timeline">
+                    <li>下单：<span th:text="${@fmt.dt(order.createdAt)}"></span></li>
+                    <li th:if="${order.status.name() == 'PENDING_PAYMENT'}">支付截止：<span th:text="${@fmt.dt(order.expiresAt)}"></span></li>
+                    <li th:if="${order.paidAt}">支付：<span th:text="${@fmt.dt(order.paidAt)}"></span></li>
+                    <li th:if="${order.shippedAt}">发货：<span th:text="${@fmt.dt(order.shippedAt)}"></span></li>
+                    <li th:if="${order.completedAt}">完成：<span th:text="${@fmt.dt(order.completedAt)}"></span></li>
+                    <li th:if="${order.cancelledAt}">取消：<span th:text="${@fmt.dt(order.cancelledAt)}"></span>
+                        （<span th:text="${order.cancelReason}"></span>）</li>
+                </ul>
+            </section>
+        </div>
+
+        <div>
+            <section class="panel">
+                <h2>客户与收货</h2>
+                <p><strong th:text="${order.shippingAddress.name}"></strong>
+                    <span class="muted" th:if="${order.userId == null}">（游客）</span></p>
+                <p th:text="${order.email}"></p>
+                <p th:text="${order.shippingAddress.phone}"></p>
+                <p>
+                    <span th:text="${order.shippingAddress.line1}"></span><br>
+                    <th:block th:if="${order.shippingAddress.line2}"><span th:text="${order.shippingAddress.line2}"></span><br></th:block>
+                    <span th:text="${order.shippingAddress.city}"></span>
+                    <span th:text="${order.shippingAddress.state}"></span>
+                    <span th:text="${order.shippingAddress.postalCode}"></span><br>
+                    <strong th:text="${@fmt.country(order.shippingAddress.country)}"></strong>
+                </p>
+                <p th:if="${order.customerNote}"><span class="muted">客户备注：</span><span th:text="${order.customerNote}"></span></p>
+            </section>
+
+            <section class="panel" th:if="${order.status.name() == 'PAID' or order.status.name() == 'SHIPPED'}">
+                <h2 th:text="${order.status.name() == 'PAID'} ? '发货' : '物流信息'">发货</h2>
+                <form method="post" th:action="@{/admin/orders/{id}/ship(id=${order.id})}">
+                    <label class="field">物流公司
+                        <input name="carrier" th:value="${order.carrier}" placeholder="DHL / FedEx / UPS / USPS" required>
+                    </label>
+                    <label class="field">运单号
+                        <input name="trackingNo" th:value="${order.trackingNo}" required>
+                    </label>
+                    <button type="submit" class="btn" th:text="${order.status.name() == 'PAID'} ? '确认发货' : '更新物流'">发货</button>
+                </form>
+                <form th:if="${order.status.name() == 'SHIPPED'}" method="post"
+                      th:action="@{/admin/orders/{id}/complete(id=${order.id})}">
+                    <button type="submit">标记为已完成</button>
+                </form>
+            </section>
+
+            <section class="panel" th:if="${order.status.name() == 'PENDING_PAYMENT'}">
+                <h2>取消订单</h2>
+                <form method="post" th:action="@{/admin/orders/{id}/cancel(id=${order.id})}"
+                      onsubmit="return confirm('确认取消？库存将被释放。')">
+                    <input name="reason" placeholder="取消原因（可选）">
+                    <button type="submit" class="danger">取消订单</button>
+                </form>
+            </section>
+
+            <section class="panel" th:if="${order.status.refundable}">
+                <h2>退款</h2>
+                <p class="muted small">通过支付通道原路全额退回。未发货订单会自动返还库存。</p>
+                <form method="post" th:action="@{/admin/orders/{id}/refund(id=${order.id})}"
+                      onsubmit="return confirm('确认全额退款？此操作不可撤销。')">
+                    <button type="submit" class="danger">全额退款</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2>内部备注</h2>
+                <form method="post" th:action="@{/admin/orders/{id}/note(id=${order.id})}">
+                    <textarea name="adminNote" rows="5" th:text="${order.adminNote}"></textarea>
+                    <button type="submit">保存备注</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</main>
+</body>
+</html>

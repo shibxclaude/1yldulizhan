@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{store/fragments :: head(${product.seoTitle != null ? product.seoTitle : product.name},
+        ${product.seoDescription != null ? product.seoDescription : product.summary})}"></head>
+<body>
+<header th:replace="~{store/fragments :: header}"></header>
+<div th:replace="~{store/fragments :: flash}"></div>
+
+<main class="container product-page">
+    <div class="gallery">
+        <img class="main-img" th:if="${product.coverUrl}" th:src="${product.coverUrl}" th:alt="${product.name}">
+        <div class="thumbs" th:if="${product.images.size() > 1}">
+            <img th:each="img : ${product.images}" th:src="${img.url}" th:alt="${img.alt}"
+                 onclick="document.querySelector('.main-img').src = this.src">
+        </div>
+    </div>
+
+    <div class="buybox">
+        <p class="crumbs" th:if="${product.category != null}">
+            <a th:href="@{/c/{s}(s=${product.category.slug})}" th:text="${product.category.name}">Category</a>
+        </p>
+        <h1 th:text="${product.name}">Product</h1>
+        <p class="lead" th:text="${product.summary}"></p>
+
+        <form th:action="@{/cart/add}" method="post" class="buy-form">
+            <input type="hidden" name="returnTo" th:value="'/p/' + ${product.slug}">
+
+            <th:block th:if="${product.activeVariants.size() == 1}"
+                      th:with="v=${product.activeVariants[0]}">
+                <p class="price-lg">
+                    <span th:text="${@fmt.money(v.price, currency)}">$0</span>
+                    <s class="muted" th:if="${v.onSale}" th:text="${@fmt.money(v.compareAtPrice, currency)}"></s>
+                </p>
+                <input type="hidden" name="variantId" th:value="${v.id}">
+                <p class="muted" th:if="${v.stock > 0 and v.stock <= 5}" th:text="'Only ' + ${v.stock} + ' left'"></p>
+            </th:block>
+
+            <th:block th:if="${product.activeVariants.size() > 1}">
+                <p class="price-lg"
+                   th:text="${product.minPrice.compareTo(product.maxPrice) == 0 ? @fmt.money(product.minPrice, currency)
+                            : @fmt.money(product.minPrice, currency) + ' – ' + @fmt.money(product.maxPrice, currency)}">$0</p>
+                <label class="field">Option
+                    <select name="variantId" required>
+                        <option th:each="v : ${product.activeVariants}" th:value="${v.id}" th:disabled="${v.stock <= 0}"
+                                th:text="${v.title} + ' — ' + ${@fmt.money(v.price, currency)} + (${v.stock <= 0} ? ' (sold out)' : '')">
+                            Option
+                        </option>
+                    </select>
+                </label>
+            </th:block>
+
+            <label class="field qty">Quantity
+                <input type="number" name="quantity" value="1" min="1" max="99">
+            </label>
+            <button type="submit" class="btn wide" th:disabled="${!product.inStock}"
+                    th:text="${product.inStock ? 'Add to cart' : 'Sold out'}">Add to cart</button>
+        </form>
+
+        <div class="description" th:if="${product.description}" th:text="${product.description}"></div>
+    </div>
+</main>
+
+<footer th:replace="~{store/fragments :: footer}"></footer>
+</body>
+</html>

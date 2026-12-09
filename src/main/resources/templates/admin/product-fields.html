@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shared product fields; must be included inside a form with th:object="${form}" -->
+<th:block th:fragment="fields">
+    <label class="field">商品名称 *
+        <input th:field="*{name}" required>
+        <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+    </label>
+    <div class="field-row">
+        <label class="field">URL 别名（slug，留空自动生成）
+            <input th:field="*{slug}" placeholder="organic-cotton-tee">
+            <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
+        </label>
+        <label class="field">分类
+            <select th:field="*{categoryId}">
+                <option value="">— 无 —</option>
+                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+            </select>
+        </label>
+        <label class="field">状态
+            <select th:field="*{status}">
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"></option>
+            </select>
+        </label>
+    </div>
+    <label class="field">简介（列表与 SEO 默认描述）
+        <input th:field="*{summary}">
+    </label>
+    <label class="field">详细描述（纯文本，保留换行）
+        <textarea th:field="*{description}" rows="8"></textarea>
+    </label>
+    <label class="check"><input type="checkbox" th:field="*{featured}"> 首页推荐</label>
+    <details>
+        <summary>SEO 设置</summary>
+        <label class="field">SEO 标题
+            <input th:field="*{seoTitle}">
+        </label>
+        <label class="field">SEO 描述
+            <textarea th:field="*{seoDescription}" rows="2"></textarea>
+        </label>
+    </details>
+</th:block>
+</body>
+</html>

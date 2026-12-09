@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{store/fragments :: head(${heading}, ${category != null ? category.description : null})}"></head>
+<body>
+<header th:replace="~{store/fragments :: header}"></header>
+<div th:replace="~{store/fragments :: flash}"></div>
+
+<main class="container">
+    <div class="list-head">
+        <div>
+            <h1 th:text="${heading}">Products</h1>
+            <p class="muted" th:if="${category != null and category.description != null}" th:text="${category.description}"></p>
+        </div>
+        <form method="get" th:action="@{${baseUrl}}" class="sort">
+            <input type="hidden" name="q" th:value="${q}" th:if="${q}">
+            <label>Sort
+                <select name="sort" onchange="this.form.submit()">
+                    <option value="" th:selected="${sort == null or sort == ''}">Newest</option>
+                    <option value="name" th:selected="${sort == 'name'}">Name A–Z</option>
+                    <option value="oldest" th:selected="${sort == 'oldest'}">Oldest</option>
+                </select>
+            </label>
+        </form>
+    </div>
+
+    <p th:if="${page.isEmpty()}" class="empty">No products found.</p>
+    <div class="grid">
+        <th:block th:each="p : ${page.content}"><a th:replace="~{store/fragments :: card(${p})}"></a></th:block>
+    </div>
+    <nav th:replace="~{store/fragments :: pager(${page}, ${baseUrl})}"></nav>
+</main>
+
+<footer th:replace="~{store/fragments :: footer}"></footer>
+</body>
+</html>

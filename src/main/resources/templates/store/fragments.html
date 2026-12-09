@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title, description)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | ' + ${shopName}">Shop</title>
+    <meta name="description" th:if="${description}" th:content="${description}">
+    <link rel="stylesheet" th:href="@{/css/store.css}">
+</head>
+<body>
+
+<header th:fragment="header" class="site-header">
+    <div class="topbar">Free shipping on qualifying orders · Secure checkout</div>
+    <div class="container nav">
+        <a class="logo" th:href="@{/}" th:text="${shopName}">Shop</a>
+        <nav class="cats">
+            <a th:href="@{/products}">Shop all</a>
+            <a th:each="c : ${navCategories}" th:href="@{/c/{s}(s=${c.slug})}" th:text="${c.name}">Category</a>
+        </nav>
+        <form class="search" th:action="@{/products}" method="get" role="search">
+            <input type="search" name="q" placeholder="Search" aria-label="Search products" th:value="${q}">
+        </form>
+        <div class="actions">
+            <a th:if="${currentUser == null}" th:href="@{/login}">Sign in</a>
+            <a th:if="${currentUser != null}" th:href="@{/account/orders}">My orders</a>
+            <a th:if="${isAdmin}" th:href="@{/admin}">Admin</a>
+            <form th:if="${currentUser != null}" th:action="@{/logout}" method="post" class="inline">
+                <button type="submit" class="linklike">Sign out</button>
+            </form>
+            <a class="cart-link" th:href="@{/cart}">Cart <span class="badge" th:text="${cartCount}">0</span></a>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="flash" class="container">
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+    <div class="alert ok" th:if="${message}" th:text="${message}"></div>
+</div>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="container footer-grid">
+        <div>
+            <strong th:text="${shopName}">Shop</strong>
+            <p class="muted">Thoughtfully made goods, shipped worldwide.</p>
+        </div>
+        <div>
+            <strong>Help</strong>
+            <p class="muted">Shipping · Returns · Contact</p>
+        </div>
+        <div>
+            <strong>Payments</strong>
+            <p class="muted">Cards, Apple Pay and Google Pay via our secure checkout.</p>
+        </div>
+    </div>
+</footer>
+
+<a th:fragment="card(p)" class="card" th:href="@{/p/{s}(s=${p.slug})}">
+    <div class="thumb">
+        <img th:if="${p.coverUrl}" th:src="${p.coverUrl}" th:alt="${p.name}" loading="lazy">
+        <span class="tag" th:unless="${p.inStock}">Sold out</span>
+    </div>
+    <div class="card-body">
+        <div class="name" th:text="${p.name}">Product</div>
+        <div class="price">
+            <span th:if="${p.minPrice != null}"
+                  th:text="${p.minPrice.compareTo(p.maxPrice) == 0 ? @fmt.money(p.minPrice, currency) : 'From ' + @fmt.money(p.minPrice, currency)}">$0</span>
+        </div>
+    </div>
+</a>
+
+<nav th:fragment="pager(page, baseUrl)" class="pager" th:if="${page.totalPages > 1}">
+    <a th:if="${page.hasPrevious()}" th:href="@{${baseUrl}(page=${page.number - 1}, q=${q}, sort=${sort})}">← Previous</a>
+    <span th:text="'Page ' + (${page.number} + 1) + ' of ' + ${page.totalPages}">Page 1 of 1</span>
+    <a th:if="${page.hasNext()}" th:href="@{${baseUrl}(page=${page.number + 1}, q=${q}, sort=${sort})}">Next →</a>
+</nav>
+
+</body>
+</html>

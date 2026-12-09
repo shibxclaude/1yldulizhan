@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('商品')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content">
+    <div class="page-head">
+        <h1>商品</h1>
+        <a class="btn" th:href="@{/admin/products/new}">+ 新建商品</a>
+    </div>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <form class="filters" method="get" th:action="@{/admin/products}">
+        <input name="q" th:value="${q}" placeholder="搜索商品名称">
+        <select name="status">
+            <option value="">全部状态</option>
+            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == status}"></option>
+        </select>
+        <button type="submit">筛选</button>
+    </form>
+
+    <table class="panel">
+        <thead><tr><th></th><th>商品</th><th>分类</th><th>价格</th><th>库存</th><th>状态</th><th>更新时间</th></tr></thead>
+        <tbody>
+        <tr th:each="p : ${page.content}">
+            <td class="thumb-cell"><img th:if="${p.coverUrl}" th:src="${p.coverUrl}" alt=""></td>
+            <td>
+                <a th:href="@{/admin/products/{id}(id=${p.id})}" th:text="${p.name}"></a>
+                <span class="pill" th:if="${p.featured}">推荐</span>
+                <div class="muted small" th:text="${p.variants.size()} + ' 个 SKU'"></div>
+            </td>
+            <td th:text="${p.category != null ? p.category.name : '—'}"></td>
+            <td th:text="${p.minPrice != null ? @fmt.money(p.minPrice, currency) : '—'}"></td>
+            <td th:classappend="${p.totalStock == 0} ? 'danger'" th:text="${p.totalStock}"></td>
+            <td><span class="status" th:classappend="'p-' + ${p.status}" th:text="${p.status.label}"></span></td>
+            <td class="muted small" th:text="${@fmt.dt(p.updatedAt)}"></td>
+        </tr>
+        <tr th:if="${page.isEmpty()}"><td colspan="7" class="muted">没有商品</td></tr>
+        </tbody>
+    </table>
+    <nav th:replace="~{admin/fragments :: pager(${page}, '/admin/products')}"></nav>
+</main>
+</body>
+</html>

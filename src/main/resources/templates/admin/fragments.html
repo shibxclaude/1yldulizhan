@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title th:text="${title} + ' · 后台 · ' + ${shopName}">后台</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+
+<aside th:fragment="sidebar" class="sidebar">
+    <a class="brand" th:href="@{/admin}" th:text="${shopName} + ' 后台'">后台</a>
+    <nav>
+        <a th:href="@{/admin}" th:classappend="${nav == 'dashboard'} ? 'active'">概览</a>
+        <a th:href="@{/admin/orders}" th:classappend="${nav == 'orders'} ? 'active'">订单</a>
+        <a th:href="@{/admin/products}" th:classappend="${nav == 'products'} ? 'active'">商品</a>
+        <a th:href="@{/admin/categories}" th:classappend="${nav == 'categories'} ? 'active'">分类</a>
+        <a th:href="@{/admin/users}" th:classappend="${nav == 'users'} ? 'active'">用户</a>
+    </nav>
+    <div class="sidebar-foot">
+        <a th:href="@{/}" target="_blank">查看前台 ↗</a>
+        <div class="muted" th:text="${currentUser.username}"></div>
+        <div class="muted" th:text="'支付通道：' + ${paymentProvider}"></div>
+        <form th:action="@{/logout}" method="post"><button type="submit" class="linklike">退出登录</button></form>
+    </div>
+</aside>
+
+<div th:fragment="flash">
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+    <div class="alert ok" th:if="${message}" th:text="${message}"></div>
+</div>
+
+<nav th:fragment="pager(page, baseUrl)" class="pager" th:if="${page.totalPages > 1}">
+    <a th:if="${page.hasPrevious()}" th:href="@{${baseUrl}(page=${page.number - 1}, q=${q}, status=${status})}">上一页</a>
+    <span th:text="${page.number + 1} + ' / ' + ${page.totalPages} + '（共 ' + ${page.totalElements} + ' 条）'"></span>
+    <a th:if="${page.hasNext()}" th:href="@{${baseUrl}(page=${page.number + 1}, q=${q}, status=${status})}">下一页</a>
+</nav>
+
+</body>
+</html>

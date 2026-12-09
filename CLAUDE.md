@@ -1,0 +1,92 @@
+# Global Shop — 海外独立站
+
+跨境 B2C 独立站单体应用：前台商城（英文，面向海外顾客）+ 管理后台（中文，`/admin`）。
+Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Flyway · Thymeleaf SSR · Spring Security · Stripe Checkout
+
+## 当前状态（重要）
+
+代码写在一个访问不了 Maven 仓库、只有 JDK 21 的沙箱里，**整个工程还没有完整编译、启动过**。
+只有 `Money`、`Slugs`、`Countries`、`StripeSignatureVerifier` 单独编译并验证过。
+
+首次编译最可能出问题的地方（按 Spring Boot 4 的写法写的，但没在真实依赖下验证）：
+
+- `pom.xml` 的 parent 版本 `4.2.0`：以 Maven Central 上实际存在的 4.2.x 为准
+- Boot 4 拆分后的 starter 名：`spring-boot-starter-webmvc`、`spring-boot-starter-flyway`
+- Jackson 3：`tools.jackson.databind.ObjectMapper` / `JsonNode`，以及 `asString()`（在 `StripePaymentGateway`、`StripeWebhookHandler`、`StripeWebhookController` 里）
+- `@ConditionalOnProperty` 的包路径 `org.springframework.boot.autoconfigure.condition`
+- Hibernate `ddl-auto: validate` 和 `V1__init.sql` 的列类型是否对得上
+- Thymeleaf：`admin/product-new.html` 在非 form 元素上用 `th:object`，再引入带 `th:field` 的片段
+- Dockerfile 基础镜像 `maven:3.9-eclipse-temurin-25`、`eclipse-temurin:25-jre`
+
+第一次接手请运行 `/bringup`。跑通后把这一节改成实际状态。
+
+## 环境与命令
+
+需要 JDK 25（推荐 SDKMAN：`sdk install java 25-tem`）、Maven 3.9+、Docker（跑 PG 19）。
+
+```bash
+cp .env.example .env              # 填 ADMIN_PASSWORD（≥10 位，不加引号）；应用启动时自动读取 ./.env
+docker compose up -d db           # PostgreSQL 19：localhost:5432，库/用户/密码都是 shop
+mvn spring-boot:run               # http://localhost:8080 ，后台 /admin
+mvn -B -q compile                 # 只编译
+mvn -B test                       # 单元测试
+docker compose up -d --build      # 整套容器化（app + db）
+docker compose exec db psql -U shop -d shop
+```
+
+默认 `PAYMENT_PROVIDER=mock`：下单后跳到 `/payment/mock/{sessionId}`，点按钮就模拟支付成功。
+开发机的 `.env` 只放测试密钥（`sk_test_...`），不要放生产密钥。
+
+## 代码结构
+
+`com.globalshop`：
+
+- `config`：Security、`/uploads` 静态资源、`ShopProperties`（`shop.*` 配置）、管理员初始化
+- `common`：`BaseEntity`、`Money`（金额 ↔ 最小货币单位）、`Slugs`、`Formats`（模板里的 `@fmt`）、`Countries`、异常
+- `user`：用户、登录（`ShopUserPrincipal`）、注册
+- `catalog`：分类、商品、SKU（`ProductVariant`）、图片；`CatalogService` 是前台只读查询，`ProductAdminService` 是后台写操作
+- `cart`：Session 购物车（只存 variantId → 数量），`CartService` 每次按数据库实时计价
+- `order`：订单、下单、状态流转、`OrderExpiryJob`（每分钟取消超时未付订单）
+- `payment`：`PaymentGateway` 抽象，Stripe / Mock 两个实现，webhook 签名校验与处理
+- `web/store` 前台控制器，`web/admin` 后台控制器，`web/payment` webhook 和 mock 支付页
+
+模板：`templates/store`（英文）、`templates/admin`（中文）、`templates/payment`。样式：`static/css/store.css`、`static/css/admin.css`。
+数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）。
+
+## 订单与支付流程
+
+状态：`PENDING_PAYMENT → PAID → SHIPPED → COMPLETED`；`PENDING_PAYMENT → CANCELLED`（超时 / 顾客 / 后台）；`PAID/SHIPPED/COMPLETED → REFUNDED`。
+
+1. `OrderService.placeOrder` 按购物车实时价格建单，逐个 `decreaseStock` 原子扣库存，任何一个失败整单回滚。
+2. `PaymentService.startCheckout` 创建支付会话（还没过期的会话会复用），并把订单过期时间延到会话过期之后。
+3. 只有 webhook（mock 模式下是 mock 支付页）调用 `handlePaymentSucceeded` 才会把订单标为已支付；success 回跳页只做展示。
+4. 取消订单会发布 `OrderCancelledEvent`，事务提交后关闭还开着的支付会话。
+
+## 不能破坏的约束
+
+- 扣库存只能用 `ProductVariantRepository.decreaseStock`（带 `stock >= qty` 条件的 update），不要读出来改了再写回。
+- 改订单状态前必须先用 `findForUpdateById` / `findForUpdateByOrderNo` 锁住订单行。
+- 支付结果只认 webhook / 网关回调。webhook 先 `registerEvent` 做幂等，并且和业务变更在同一个事务里。
+- 回调的金额和币种必须与 `Payment` 记录一致，才能置为已支付。
+- 订单明细是快照（名称、SKU、单价），不要改成关联商品的实时数据。
+- 游客订单链接靠 `accessToken`，比较时用 `OrderService.tokenMatches`（常量时间）。
+- 金额一律用 `BigDecimal`，库里是 `numeric(12,2)`；传给支付通道时用 `Money.toMinorUnits`。
+- `MockPaymentGateway` 只用于开发；生产必须 `PAYMENT_PROVIDER=stripe`。
+
+## 编码约定
+
+- 数据库变更只能新增 Flyway 迁移 `V{n}__描述.sql`，不要改已经执行过的迁移。`ddl-auto=validate`，改实体就要配迁移。
+- 构造器注入，不用 Lombok。
+- 给用户看的业务错误抛 `BusinessException`（消息会直接显示），找不到资源抛 `NotFoundException`。前台文案用英文，后台用中文。
+- Thymeleaf：循环里引用片段要写成 `<th:block th:each="..."><a th:replace="..."></a></th:block>`。不要把 `th:each` 和 `th:replace` 放在同一个元素上，`th:replace` 优先级更高，循环会失效。
+- POST 表单都走 Spring Security 的 CSRF（带 `th:action` 的表单 Thymeleaf 会自动加 `_csrf`），只有 `/payment/webhook/**` 豁免。
+- 改完代码至少跑 `mvn -B -q compile` 和 `mvn -B test`；动了页面或下单/支付流程，再跑 `/smoke`。
+
+## 待办（按优先级）
+
+1. 首次编译并跑通（`/bringup`）
+2. Testcontainers 集成测试：下单扣库存、超时取消返库存、webhook 幂等和金额校验、并发下单不超卖
+3. 订单邮件（下单确认、发货通知）
+4. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
+5. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）
+6. 隐私政策、退换货政策页面，Cookie 提示

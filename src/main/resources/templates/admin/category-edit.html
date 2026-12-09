@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('编辑分类')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content narrow">
+    <p><a th:href="@{/admin/categories}">← 分类列表</a></p>
+    <h1 th:text="'编辑分类：' + ${category.name}"></h1>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <form class="panel" method="post" th:action="@{/admin/categories/{id}(id=${category.id})}" th:object="${form}">
+        <label class="field">名称 *
+            <input th:field="*{name}" required>
+            <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+        </label>
+        <label class="field">slug
+            <input th:field="*{slug}">
+            <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
+        </label>
+        <label class="field">描述
+            <textarea th:field="*{description}" rows="3"></textarea>
+        </label>
+        <label class="field">排序
+            <input type="number" th:field="*{sortOrder}">
+        </label>
+        <label class="check"><input type="checkbox" th:field="*{active}"> 前台显示</label>
+        <button type="submit" class="btn">保存</button>
+    </form>
+</main>
+</body>
+</html>

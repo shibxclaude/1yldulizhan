@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{store/fragments :: head('Home', 'Shop our curated collection with worldwide shipping.')}"></head>
+<body>
+<header th:replace="~{store/fragments :: header}"></header>
+<div th:replace="~{store/fragments :: flash}"></div>
+
+<section class="hero">
+    <div class="container">
+        <h1>Made well. Shipped worldwide.</h1>
+        <p>Everyday essentials designed to last — delivered to your door.</p>
+        <p class="muted" th:if="${freeShippingThreshold != null and freeShippingThreshold.signum() > 0}"
+           th:text="'Free shipping on orders over ' + ${@fmt.money(freeShippingThreshold, currency)}">Free shipping</p>
+        <a class="btn" th:href="@{/products}">Shop now</a>
+    </div>
+</section>
+
+<main class="container">
+    <section th:if="${!featured.isEmpty()}">
+        <h2>Featured</h2>
+        <div class="grid">
+            <th:block th:each="p : ${featured}"><a th:replace="~{store/fragments :: card(${p})}"></a></th:block>
+        </div>
+    </section>
+
+    <section th:if="${!navCategories.isEmpty()}">
+        <h2>Shop by category</h2>
+        <div class="cat-tiles">
+            <a th:each="c : ${navCategories}" class="cat-tile" th:href="@{/c/{s}(s=${c.slug})}">
+                <strong th:text="${c.name}">Category</strong>
+                <span class="muted" th:text="${c.description}"></span>
+            </a>
+        </div>
+    </section>
+
+    <section th:if="${!newArrivals.isEmpty()}">
+        <h2>New arrivals</h2>
+        <div class="grid">
+            <th:block th:each="p : ${newArrivals}"><a th:replace="~{store/fragments :: card(${p})}"></a></th:block>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{store/fragments :: footer}"></footer>
+</body>
+</html>

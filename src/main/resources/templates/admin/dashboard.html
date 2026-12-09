@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('概览')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content">
+    <h1>概览</h1>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <div class="stats">
+        <a class="stat" th:href="@{/admin/orders(status='PAID')}">
+            <span class="label">待发货</span><strong th:text="${stats.toShip()}">0</strong>
+        </a>
+        <a class="stat" th:href="@{/admin/orders(status='PENDING_PAYMENT')}">
+            <span class="label">待支付</span><strong th:text="${stats.pendingPayment()}">0</strong>
+        </a>
+        <div class="stat"><span class="label">今日新订单 (UTC)</span><strong th:text="${stats.ordersToday()}">0</strong></div>
+        <div class="stat"><span class="label">近 30 天成交</span>
+            <strong th:text="${@fmt.money(stats.revenue30d(), currency)}">$0</strong>
+            <span class="muted" th:text="${stats.paidOrders30d()} + ' 单'"></span>
+        </div>
+    </div>
+
+    <div class="two-col">
+        <section class="panel">
+            <h2>最新订单</h2>
+            <table>
+                <thead><tr><th>订单号</th><th>客户</th><th>状态</th><th class="r">金额</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${stats.recentOrders()}">
+                    <td><a th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.orderNo}"></a></td>
+                    <td th:text="${o.email}"></td>
+                    <td><span class="status" th:classappend="'s-' + ${o.status}" th:text="${o.status.label}"></span></td>
+                    <td class="r" th:text="${@fmt.money(o.total, o.currency)}"></td>
+                </tr>
+                <tr th:if="${stats.recentOrders().isEmpty()}"><td colspan="4" class="muted">暂无订单</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="panel">
+            <h2>库存预警（≤ 5）</h2>
+            <table>
+                <thead><tr><th>商品</th><th>SKU</th><th class="r">库存</th></tr></thead>
+                <tbody>
+                <tr th:each="v : ${lowStock}">
+                    <td><a th:href="@{/admin/products/{id}(id=${v.product.id})}" th:text="${v.product.name}"></a></td>
+                    <td th:text="${v.sku}"></td>
+                    <td class="r" th:classappend="${v.stock == 0} ? 'danger'" th:text="${v.stock}"></td>
+                </tr>
+                <tr th:if="${lowStock.isEmpty()}"><td colspan="3" class="muted">库存充足</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+</main>
+</body>
+</html>

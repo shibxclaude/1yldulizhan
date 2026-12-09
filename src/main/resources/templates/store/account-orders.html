@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{store/fragments :: head('My orders', null)}"></head>
+<body>
+<header th:replace="~{store/fragments :: header}"></header>
+<div th:replace="~{store/fragments :: flash}"></div>
+
+<main class="container narrow">
+    <h1>My orders</h1>
+    <p th:if="${page.isEmpty()}" class="empty">You haven't placed any orders yet.</p>
+    <table class="lines" th:unless="${page.isEmpty()}">
+        <thead><tr><th>Order</th><th>Date</th><th>Status</th><th class="r">Total</th></tr></thead>
+        <tbody>
+        <tr th:each="o : ${page.content}">
+            <td><a th:href="@{/account/orders/{n}(n=${o.orderNo})}" th:text="${o.orderNo}"></a></td>
+            <td th:text="${@fmt.dt(o.createdAt)}"></td>
+            <td><span class="status" th:classappend="'s-' + ${o.status}" th:text="${o.status.enLabel}"></span></td>
+            <td class="r" th:text="${@fmt.money(o.total, o.currency)}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <nav th:replace="~{store/fragments :: pager(${page}, '/account/orders')}"></nav>
+</main>
+
+<footer th:replace="~{store/fragments :: footer}"></footer>
+</body>
+</html>

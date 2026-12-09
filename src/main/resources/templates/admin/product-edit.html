@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head(${product.name})}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content">
+    <p><a th:href="@{/admin/products}">← 商品列表</a></p>
+    <div class="page-head">
+        <h1 th:text="${product.name}">商品</h1>
+        <a th:if="${product.status.name() == 'ACTIVE'}" th:href="@{/p/{s}(s=${product.slug})}" target="_blank">前台查看 ↗</a>
+    </div>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <section class="panel">
+        <h2>基本信息</h2>
+        <form th:action="@{/admin/products/{id}(id=${product.id})}" th:object="${form}" method="post">
+            <th:block th:replace="~{admin/product-fields :: fields}"></th:block>
+            <button type="submit" class="btn">保存</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>SKU / 规格</h2>
+        <table class="variants">
+            <thead>
+            <tr><th>SKU</th><th>规格名称</th><th>售价</th><th>划线价</th><th>库存</th><th>重量(g)</th><th>排序</th><th>启用</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="v : ${product.variants}">
+                <td colspan="9">
+                    <form class="variant-row" method="post"
+                          th:action="@{/admin/products/{id}/variants/{vid}(id=${product.id}, vid=${v.id})}">
+                        <input name="sku" th:value="${v.sku}" required>
+                        <input name="title" th:value="${v.title}">
+                        <input name="price" type="number" step="0.01" min="0" th:value="${v.price}" required>
+                        <input name="compareAtPrice" type="number" step="0.01" min="0" th:value="${v.compareAtPrice}">
+                        <input name="stock" type="number" min="0" th:value="${v.stock}" required
+                               th:classappend="${v.stock == 0} ? 'danger'">
+                        <input name="weightGrams" type="number" min="0" th:value="${v.weightGrams}">
+                        <input name="sortOrder" type="number" th:value="${v.sortOrder}">
+                        <input type="hidden" name="_active" value="on">
+                        <input name="active" type="checkbox" th:checked="${v.active}">
+                        <span class="row-actions">
+                            <button type="submit">保存</button>
+                            <button type="submit" class="linklike danger"
+                                    th:formaction="@{/admin/products/{id}/variants/{vid}/delete(id=${product.id}, vid=${v.id})}"
+                                    onclick="return confirm('删除该 SKU？')">删除</button>
+                        </span>
+                    </form>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="9">
+                    <form class="variant-row new" method="post" th:action="@{/admin/products/{id}/variants(id=${product.id})}">
+                        <input name="sku" placeholder="新 SKU" required>
+                        <input name="title" placeholder="例如 Black / L">
+                        <input name="price" type="number" step="0.01" min="0" placeholder="售价" required>
+                        <input name="compareAtPrice" type="number" step="0.01" min="0" placeholder="划线价">
+                        <input name="stock" type="number" min="0" placeholder="库存" required>
+                        <input name="weightGrams" type="number" min="0" placeholder="克">
+                        <input name="sortOrder" type="number" value="0">
+                        <input type="hidden" name="_active" value="on">
+                        <input name="active" type="checkbox" checked>
+                        <span class="row-actions"><button type="submit">+ 添加</button></span>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="muted small">库存在下单时扣减，订单超时未付或取消时自动返还。</p>
+    </section>
+
+    <section class="panel">
+        <h2>图片</h2>
+        <div class="images">
+            <figure th:each="img, st : ${product.images}">
+                <img th:src="${img.url}" alt="">
+                <figcaption>
+                    <span th:if="${st.first}" class="pill">封面</span>
+                    <form th:unless="${st.first}" method="post" class="inline"
+                          th:action="@{/admin/products/{id}/images/{iid}/cover(id=${product.id}, iid=${img.id})}">
+                        <button type="submit" class="linklike">设为封面</button>
+                    </form>
+                    <form method="post" class="inline" onsubmit="return confirm('删除这张图片？')"
+                          th:action="@{/admin/products/{id}/images/{iid}/delete(id=${product.id}, iid=${img.id})}">
+                        <button type="submit" class="linklike danger">删除</button>
+                    </form>
+                </figcaption>
+            </figure>
+            <p th:if="${product.images.isEmpty()}" class="muted">还没有图片</p>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="inline-form"
+              th:action="@{/admin/products/{id}/images(id=${product.id})}">
+            <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple required>
+            <button type="submit">上传</button>
+        </form>
+        <form method="post" class="inline-form" th:action="@{/admin/products/{id}/images/url(id=${product.id})}">
+            <input type="url" name="url" placeholder="或粘贴图片 URL（CDN）" required>
+            <button type="submit">添加</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

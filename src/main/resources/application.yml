@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: global-shop
+  config:
+    # Local development: KEY=VALUE lines in ./.env are picked up by mvn spring-boot:run too
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/shop}
+    username: ${DB_USER:shop}
+    password: ${DB_PASSWORD:shop}
+  jpa:
+    # SSR (Thymeleaf) pages read lazy associations while rendering
+    open-in-view: true
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:true}
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-message: always
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+shop:
+  name: ${SHOP_NAME:Global Shop}
+  # Public URL of the site: used for payment return URLs and image links
+  base-url: ${SHOP_BASE_URL:http://localhost:8080}
+  currency: ${SHOP_CURRENCY:USD}
+  shipping:
+    flat-rate: ${SHIPPING_FLAT_RATE:8.00}
+    free-threshold: ${SHIPPING_FREE_THRESHOLD:99.00}
+  order:
+    # Unpaid orders are cancelled and stock released after this
+    payment-timeout: ${ORDER_PAYMENT_TIMEOUT:35m}
+  admin:
+    # Created at startup only if no ADMIN account exists yet
+    email: ${ADMIN_EMAIL:admin@example.com}
+    password: ${ADMIN_PASSWORD:}
+  storage:
+    dir: ${STORAGE_DIR:./data/uploads}
+  payment:
+    # mock = local test payment page; stripe = Stripe Checkout
+    provider: ${PAYMENT_PROVIDER:mock}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      api-base: https://api.stripe.com

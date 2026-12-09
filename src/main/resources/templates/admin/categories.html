@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('分类')}"></head>
+<body class="admin">
+<aside th:replace="~{admin/fragments :: sidebar}"></aside>
+<main class="content">
+    <h1>分类</h1>
+    <div th:replace="~{admin/fragments :: flash}"></div>
+
+    <div class="two-col">
+        <table class="panel">
+            <thead><tr><th>名称</th><th>slug</th><th>排序</th><th>状态</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${categories}">
+                <td><a th:href="@{/admin/categories/{id}(id=${c.id})}" th:text="${c.name}"></a></td>
+                <td class="muted" th:text="${c.slug}"></td>
+                <td th:text="${c.sortOrder}"></td>
+                <td th:text="${c.active ? '显示' : '隐藏'}"></td>
+                <td>
+                    <form method="post" th:action="@{/admin/categories/{id}/delete(id=${c.id})}"
+                          onsubmit="return confirm('删除该分类？')">
+                        <button type="submit" class="linklike danger">删除</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${categories.isEmpty()}"><td colspan="5" class="muted">还没有分类</td></tr>
+            </tbody>
+        </table>
+
+        <form class="panel" method="post" th:action="@{/admin/categories}" th:object="${form}">
+            <h2>新建分类</h2>
+            <label class="field">名称 *
+                <input th:field="*{name}" required>
+                <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+            </label>
+            <label class="field">slug（留空自动生成）
+                <input th:field="*{slug}">
+                <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
+            </label>
+            <label class="field">描述
+                <textarea th:field="*{description}" rows="2"></textarea>
+            </label>
+            <label class="field">排序
+                <input type="number" th:field="*{sortOrder}">
+            </label>
+            <label class="check"><input type="checkbox" th:field="*{active}"> 前台显示</label>
+            <button type="submit" class="btn">创建</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

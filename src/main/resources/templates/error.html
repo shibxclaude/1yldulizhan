@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${status} + ' ' + ${error}">Error</title>
+    <link rel="stylesheet" th:href="@{/css/store.css}">
+</head>
+<body>
+<main class="container auth" style="text-align:center">
+    <h1 th:text="${status == 404 ? 'Page not found' : 'Something went wrong'}">Error</h1>
+    <p class="muted" th:if="${status == 400 and message != null}" th:text="${message}"></p>
+    <p class="muted" th:if="${status != 400}" th:text="${status}"></p>
+    <a class="btn" th:href="@{/}">Back to the shop</a>
+</main>
+</body>
+</html>

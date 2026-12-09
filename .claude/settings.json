@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn:*)",
+      "Bash(java -version)",
+      "Bash(docker compose:*)",
+      "Bash(docker ps:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Bash(docker compose down -v:*)",
+      "Bash(git push:*)"
+    ]
+  }
+}
