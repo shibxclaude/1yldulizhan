@@ -4,7 +4,7 @@ description: 冒烟测试：启动应用，用 curl 走一遍浏览、下单、m
 
 前提：数据库已启动（`docker compose up -d db`），`PAYMENT_PROVIDER=mock`。
 
-1. 如果 8080 端口上没有应用在跑，就在后台启动 `mvn -B -q spring-boot:run`，日志写到 `/tmp/shop.log`，等 `/actuator/health` 返回 UP（最多 90 秒）。
+1. 如果 8080 端口上没有应用在跑，就在后台启动 `PAYMENT_PROVIDER=mock mvn -B -q spring-boot:run`，日志写到 `/tmp/shop.log`，等 `/actuator/health` 返回 UP（最多 90 秒）。
 2. 用 curl 加 cookie jar 逐步检查，每一步打印状态码。哪一步失败，就贴出 `/tmp/shop.log` 里相关的报错：
    - `GET /`、`/products`、`/c/apparel`、`/p/organic-cotton-tee` 都是 200
    - 从商品页解析 `_csrf` 和第一个 `variantId`，`POST /cart/add` 应 302 到 `/cart`；`GET /cart` 页面里有商品名

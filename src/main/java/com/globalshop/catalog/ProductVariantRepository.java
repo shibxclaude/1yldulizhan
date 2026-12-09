@@ -28,6 +28,15 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     @Query("update ProductVariant v set v.stock = v.stock + :qty, v.version = v.version + 1 where v.id = :id")
     int increaseStock(Long id, int qty);
 
+    /** Admin stock correction by a delta; returns 0 if it would make stock negative. */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update ProductVariant v
+               set v.stock = v.stock + :delta, v.version = v.version + 1
+             where v.id = :id and v.stock + :delta >= 0
+            """)
+    int adjustStock(Long id, int delta);
+
     @Query("""
             select v from ProductVariant v join fetch v.product p
              where v.active = true and p.status = com.globalshop.catalog.ProductStatus.ACTIVE and v.stock <= :threshold

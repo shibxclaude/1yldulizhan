@@ -34,6 +34,10 @@ public class ShopUserPrincipal implements UserDetails, Serializable {
         return fullName;
     }
 
+    public Role getRole() {
+        return role;
+    }
+
     public boolean isAdmin() {
         return role == Role.ADMIN;
     }

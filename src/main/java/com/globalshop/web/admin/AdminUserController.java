@@ -43,7 +43,7 @@ public class AdminUserController {
                              @AuthenticationPrincipal ShopUserPrincipal me, RedirectAttributes ra) {
         try {
             userService.setEnabled(id, enabled, me.getId());
-            ra.addFlashAttribute("message", enabled ? "已启用" : "已禁用");
+            ra.addFlashAttribute("message", enabled ? "已启用" : "已禁用，对方当前的登录已失效");
         } catch (BusinessException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }
@@ -55,7 +55,7 @@ public class AdminUserController {
                           @AuthenticationPrincipal ShopUserPrincipal me, RedirectAttributes ra) {
         try {
             userService.setRole(id, role, me.getId());
-            ra.addFlashAttribute("message", "角色已更新（对方重新登录后生效）");
+            ra.addFlashAttribute("message", "角色已更新，对方当前的登录已失效，需重新登录");
         } catch (BusinessException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }

@@ -60,8 +60,9 @@ shop:
   storage:
     dir: ${STORAGE_DIR:./data/uploads}
   payment:
-    # mock = local test payment page; stripe = Stripe Checkout
-    provider: ${PAYMENT_PROVIDER:mock}
+    # Required, no default: mock = local test payment page (anyone can mark orders paid);
+    # stripe = Stripe Checkout. Startup fails if unset, and mock is refused on an https:// base-url.
+    provider: ${PAYMENT_PROVIDER:}
     stripe:
       secret-key: ${STRIPE_SECRET_KEY:}
       webhook-secret: ${STRIPE_WEBHOOK_SECRET:}

@@ -33,6 +33,13 @@ public class VariantForm {
     @Min(0)
     private Integer stock;
 
+    /**
+     * Stock shown when the edit form was rendered. On update the difference (stock - originalStock)
+     * is applied to the live value, so orders placed while the form was open are not overwritten.
+     */
+    @Min(0)
+    private Integer originalStock;
+
     @Min(0)
     private Integer weightGrams;
 
@@ -78,6 +85,14 @@ public class VariantForm {
 
     public void setStock(Integer stock) {
         this.stock = stock;
+    }
+
+    public Integer getOriginalStock() {
+        return originalStock;
+    }
+
+    public void setOriginalStock(Integer originalStock) {
+        this.originalStock = originalStock;
     }
 
     public Integer getWeightGrams() {

@@ -2,6 +2,7 @@ package com.globalshop.web.admin;
 
 import java.util.List;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
@@ -142,6 +143,8 @@ public class AdminProductController {
             ra.addFlashAttribute("message", ok);
         } catch (BusinessException e) {
             ra.addFlashAttribute("error", e.getMessage());
+        } catch (OptimisticLockingFailureException e) {
+            ra.addFlashAttribute("error", "这条数据刚被其他操作修改，请刷新后重试");
         }
         return "redirect:/admin/products/" + id;
     }

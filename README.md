@@ -30,7 +30,8 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Thymeleaf SSR（利于 SEO）· S
 # 1. 启动 PostgreSQL 19
 docker compose up -d db
 
-# 2. 运行应用（mock 支付）
+# 2. 运行应用（mock 支付；PAYMENT_PROVIDER 没有默认值，必须显式设置）
+export PAYMENT_PROVIDER=mock
 export ADMIN_PASSWORD='change-me-please'   # 至少 10 位
 mvn spring-boot:run
 ```
@@ -38,7 +39,7 @@ mvn spring-boot:run
 - 前台：http://localhost:8080 （V2 迁移自带 4 个示例商品，不需要可在首次启动前删除 `V2__demo_data.sql`）
 - 后台：http://localhost:8080/admin ，用 `admin@example.com` / `ADMIN_PASSWORD` 登录
 
-整套容器化：`ADMIN_PASSWORD=... docker compose up -d --build`
+整套容器化：`ADMIN_PASSWORD=... PAYMENT_PROVIDER=mock docker compose up -d --build`（或写进 `.env`）
 
 ## 接入 Stripe
 
@@ -72,7 +73,7 @@ SHOP_BASE_URL=https://shop.example.com
 | `SHIPPING_FLAT_RATE` / `SHIPPING_FREE_THRESHOLD` | 8.00 / 99.00 | 运费 / 包邮门槛（0 = 不包邮） |
 | `ORDER_PAYMENT_TIMEOUT` | 35m | 未支付订单保留时长 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | admin@example.com / 空 | 没有管理员时自动创建 |
-| `PAYMENT_PROVIDER` | mock | `mock` 或 `stripe`；**生产环境必须是 stripe** |
+| `PAYMENT_PROVIDER` | 无（必填） | `mock` 或 `stripe`；不设置则拒绝启动；`SHOP_BASE_URL` 是 https 时不允许 mock |
 | `STORAGE_DIR` | ./data/uploads | 商品图片目录 |
 
 ## 代码结构

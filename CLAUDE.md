@@ -36,14 +36,14 @@ docker compose exec db psql -U shop -d shop
 THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.thymeleaf.prefix=file:src/main/resources/templates/ --spring.web.resources.static-locations=file:src/main/resources/static/ --spring.web.resources.cache.period=0"
 ```
 
-默认 `PAYMENT_PROVIDER=mock`：下单后跳到 `/payment/mock/{sessionId}`，点按钮就模拟支付成功。
+`PAYMENT_PROVIDER` 没有默认值，不设置就拒绝启动；`.env.example` 里是 `mock`。mock 模式下单后跳到 `/payment/mock/{sessionId}`，点按钮就模拟支付成功。`SHOP_BASE_URL` 是 https 时不允许用 mock（`ShopProperties` 构造时校验）。
 开发机的 `.env` 只放测试密钥（`sk_test_...`），不要放生产密钥。
 
 ## 代码结构
 
 `com.globalshop`：
 
-- `config`：Security、`/uploads` 静态资源、`ShopProperties`（`shop.*` 配置）、管理员初始化
+- `config`：Security、`/uploads` 静态资源、`ShopProperties`（`shop.*` 配置及启动校验）、管理员初始化；`AccountRevalidationFilter` 每个请求核对账号，被禁用、删除或改了角色的会话立即登出
 - `common`：`BaseEntity`、`Money`（金额 ↔ 最小货币单位）、`Slugs`、`Formats`（模板里的 `@fmt`）、`Countries`、异常
 - `user`：用户、登录（`ShopUserPrincipal`）、注册
 - `catalog`：分类、商品、SKU（`ProductVariant`）、图片；`CatalogService` 是前台只读查询，`ProductAdminService` 是后台写操作
@@ -76,6 +76,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 ## 不能破坏的约束
 
 - 扣库存只能用 `ProductVariantRepository.decreaseStock`（带 `stock >= qty` 条件的 update），不要读出来改了再写回。
+- 后台改库存按差量：SKU 表单带 `originalStock`（打开表单时的库存），保存时用 `adjustStock` 加上 `stock - originalStock`，不会覆盖表单打开期间卖掉的库存。
 - 改订单状态前必须先用 `findForUpdateById` / `findForUpdateByOrderNo` 锁住订单行。
 - 支付结果只认 webhook / 网关回调。webhook 先 `registerEvent` 做幂等，并且和业务变更在同一个事务里。
 - 回调的金额和币种必须与 `Payment` 记录一致，才能置为已支付。

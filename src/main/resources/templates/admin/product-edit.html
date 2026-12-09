@@ -34,6 +34,7 @@
                         <input name="title" th:value="${v.title}" aria-label="规格名称">
                         <input name="price" type="number" step="0.01" min="0" inputmode="decimal" th:value="${v.price}" required aria-label="售价">
                         <input name="compareAtPrice" type="number" step="0.01" min="0" inputmode="decimal" th:value="${v.compareAtPrice}" aria-label="划线价">
+                        <input type="hidden" name="originalStock" th:value="${v.stock}">
                         <input name="stock" type="number" min="0" inputmode="numeric" th:value="${v.stock}" required aria-label="库存"
                                th:classappend="${v.stock == 0} ? 'out'" th:title="${v.stock == 0} ? '已售罄' : null">
                         <input name="weightGrams" type="number" min="0" inputmode="numeric" th:value="${v.weightGrams}" aria-label="重量（克）">

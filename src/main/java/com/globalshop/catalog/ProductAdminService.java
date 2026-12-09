@@ -103,11 +103,20 @@ public class ProductAdminService {
         if (variants.existsBySkuAndIdNot(sku, variantId)) {
             throw new BusinessException("SKU 已存在: " + sku);
         }
+        if (form.getOriginalStock() == null) {
+            throw new BusinessException("页面已过期，请刷新后再保存");
+        }
         v.setSku(sku);
         copy(form, v);
         Product p = v.getProduct();
         if (p.getStatus() == ProductStatus.ACTIVE && p.getActiveVariants().isEmpty()) {
             throw new BusinessException("已上架商品至少需要一个启用的 SKU");
+        }
+        // Apply the admin's change as a delta on the live stock: orders placed (or released) while the
+        // form was open stay counted instead of being overwritten by the stale number in the form.
+        int delta = form.getStock() - form.getOriginalStock();
+        if (delta != 0 && variants.adjustStock(variantId, delta) == 0) {
+            throw new BusinessException("库存刚有变动，减少 " + (-delta) + " 件后会小于 0，请刷新后重新填写");
         }
     }
 
@@ -128,14 +137,15 @@ public class ProductAdminService {
         ProductVariant v = new ProductVariant();
         v.setSku(sku);
         copy(form, v);
+        v.setStock(form.getStock());
         return v;
     }
 
+    /** Copies everything except stock, which is set on create and adjusted by delta on update. */
     private static void copy(VariantForm f, ProductVariant v) {
         v.setTitle(StringUtils.hasText(f.getTitle()) ? f.getTitle().trim() : "Default");
         v.setPrice(f.getPrice());
         v.setCompareAtPrice(f.getCompareAtPrice());
-        v.setStock(f.getStock());
         v.setWeightGrams(f.getWeightGrams());
         v.setActive(f.isActive());
         v.setSortOrder(f.getSortOrder());

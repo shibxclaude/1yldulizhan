@@ -12,7 +12,7 @@ import com.globalshop.order.ShopOrder;
 
 /** Local development gateway: shows a fake "pay" page instead of a real provider. Never enable in production. */
 @Component
-@ConditionalOnProperty(name = "shop.payment.provider", havingValue = "mock", matchIfMissing = true)
+@ConditionalOnProperty(name = "shop.payment.provider", havingValue = "mock")
 public class MockPaymentGateway implements PaymentGateway {
 
     private final ShopProperties props;

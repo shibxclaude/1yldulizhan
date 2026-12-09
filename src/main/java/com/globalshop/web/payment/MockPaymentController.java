@@ -19,7 +19,7 @@ import com.globalshop.payment.PaymentStatus;
 /** Fake hosted checkout page for local development (provider=mock). */
 @Controller
 @RequestMapping("/payment/mock")
-@ConditionalOnProperty(name = "shop.payment.provider", havingValue = "mock", matchIfMissing = true)
+@ConditionalOnProperty(name = "shop.payment.provider", havingValue = "mock")
 public class MockPaymentController {
 
     private final PaymentService paymentService;
