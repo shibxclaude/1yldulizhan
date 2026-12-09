@@ -1,44 +1,61 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('商品')}"></head>
-<body class="admin">
+<body class="admin-shell">
 <aside th:replace="~{admin/fragments :: sidebar}"></aside>
 <main class="content">
     <div class="page-head">
-        <h1>商品</h1>
-        <a class="btn" th:href="@{/admin/products/new}">+ 新建商品</a>
+        <div class="title"><h1>商品</h1></div>
+        <div class="actions"><a class="btn primary" th:href="@{/admin/products/new}"><svg class="icon" aria-hidden="true"><use href="#a-plus"/></svg>新建商品</a></div>
     </div>
     <div th:replace="~{admin/fragments :: flash}"></div>
 
-    <form class="filters" method="get" th:action="@{/admin/products}">
-        <input name="q" th:value="${q}" placeholder="搜索商品名称">
-        <select name="status">
+    <form class="filters" method="get" th:action="@{/admin/products}" role="search">
+        <label class="visually-hidden" for="q">搜索商品</label>
+        <input id="q" name="q" type="search" th:value="${q}" placeholder="搜索商品名称…">
+        <label class="visually-hidden" for="status">状态</label>
+        <select id="status" name="status">
             <option value="">全部状态</option>
             <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == status}"></option>
         </select>
-        <button type="submit">筛选</button>
+        <button type="submit" class="btn">筛选</button>
+        <a class="reset" th:if="${(q != null and !q.isBlank()) or status != null}" th:href="@{/admin/products}">清除筛选</a>
     </form>
 
-    <table class="panel">
-        <thead><tr><th></th><th>商品</th><th>分类</th><th>价格</th><th>库存</th><th>状态</th><th>更新时间</th></tr></thead>
-        <tbody>
-        <tr th:each="p : ${page.content}">
-            <td class="thumb-cell"><img th:if="${p.coverUrl}" th:src="${p.coverUrl}" alt=""></td>
-            <td>
-                <a th:href="@{/admin/products/{id}(id=${p.id})}" th:text="${p.name}"></a>
-                <span class="pill" th:if="${p.featured}">推荐</span>
-                <div class="muted small" th:text="${p.variants.size()} + ' 个 SKU'"></div>
-            </td>
-            <td th:text="${p.category != null ? p.category.name : '—'}"></td>
-            <td th:text="${p.minPrice != null ? @fmt.money(p.minPrice, currency) : '—'}"></td>
-            <td th:classappend="${p.totalStock == 0} ? 'danger'" th:text="${p.totalStock}"></td>
-            <td><span class="status" th:classappend="'p-' + ${p.status}" th:text="${p.status.label}"></span></td>
-            <td class="muted small" th:text="${@fmt.dt(p.updatedAt)}"></td>
-        </tr>
-        <tr th:if="${page.isEmpty()}"><td colspan="7" class="muted">没有商品</td></tr>
-        </tbody>
-    </table>
-    <nav th:replace="~{admin/fragments :: pager(${page}, '/admin/products')}"></nav>
+    <section class="panel">
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th scope="col" class="thumb-cell"><span class="visually-hidden">图片</span></th><th scope="col">商品</th><th scope="col">分类</th><th scope="col" class="money">价格</th><th scope="col" class="r">总库存</th><th scope="col">状态</th><th scope="col">更新时间（UTC）</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${page.content}">
+                    <td class="thumb-cell">
+                        <img th:if="${p.coverUrl}" class="thumb" th:src="${p.coverUrl}" alt="" width="44" height="44" loading="lazy">
+                        <span th:unless="${p.coverUrl}" class="thumb empty" title="还没有图片"></span>
+                    </td>
+                    <td>
+                        <a class="row-link" th:href="@{/admin/products/{id}(id=${p.id})}" th:text="${p.name}"></a><span class="tag" th:if="${p.featured}">首页推荐</span>
+                        <div class="cell-sub" th:text="${p.variants.size()} + ' 个 SKU'"></div>
+                    </td>
+                    <td th:text="${p.category != null ? p.category.name : '—'}"></td>
+                    <td class="money" th:text="${p.minPrice == null} ? '—' : (${p.minPrice.compareTo(p.maxPrice) == 0} ? ${@fmt.money(p.minPrice, currency)} : ${@fmt.money(p.minPrice, currency)} + ' 起')"></td>
+                    <td class="r">
+                        <span th:if="${p.totalStock == 0}" class="badge out">售罄</span>
+                        <span th:unless="${p.totalStock == 0}" th:text="${p.totalStock}"></span>
+                    </td>
+                    <td><span class="badge" th:classappend="'p-' + ${p.status}" th:text="${p.status.label}"></span></td>
+                    <td class="nowrap muted" th:text="${@fmt.dt(p.updatedAt)}"></td>
+                </tr>
+                <tr th:if="${page.isEmpty()}">
+                    <td colspan="7" class="empty-cell">
+                        <th:block th:if="${(q != null and !q.isBlank()) or status != null}">没有符合筛选条件的商品，试试清除筛选。</th:block>
+                        <th:block th:unless="${(q != null and !q.isBlank()) or status != null}">还没有商品。<br><a class="btn primary" th:href="@{/admin/products/new}">新建第一个商品</a></th:block>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav th:replace="~{admin/fragments :: pager(${page}, '/admin/products')}"></nav>
+    </section>
 </main>
 </body>
 </html>

@@ -4,3 +4,4 @@ data/
 *.iml
 .env
 .claude/settings.local.json
+.impeccable/config.local.json

@@ -2,39 +2,54 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex">
     <title th:text="${title} + ' · 后台 · ' + ${shopName}">后台</title>
     <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 
 <aside th:fragment="sidebar" class="sidebar">
-    <a class="brand" th:href="@{/admin}" th:text="${shopName} + ' 后台'">后台</a>
-    <nav>
-        <a th:href="@{/admin}" th:classappend="${nav == 'dashboard'} ? 'active'">概览</a>
-        <a th:href="@{/admin/orders}" th:classappend="${nav == 'orders'} ? 'active'">订单</a>
-        <a th:href="@{/admin/products}" th:classappend="${nav == 'products'} ? 'active'">商品</a>
-        <a th:href="@{/admin/categories}" th:classappend="${nav == 'categories'} ? 'active'">分类</a>
-        <a th:href="@{/admin/users}" th:classappend="${nav == 'users'} ? 'active'">用户</a>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+        <symbol id="a-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
+        <symbol id="a-orders" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+        <symbol id="a-box" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
+        <symbol id="a-folder" viewBox="0 0 24 24"><path d="M3.5 6.5h6l2 2h9v10h-17z"/></symbol>
+        <symbol id="a-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.5c.8-3.2 3.3-5 6.5-5s5.7 1.8 6.5 5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.8.8 3 2.4 3.5 4.7"/></symbol>
+        <symbol id="a-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/></symbol>
+        <symbol id="a-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+        <symbol id="a-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="a-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.3"/></symbol>
+        <symbol id="a-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.7L16 9.5"/></symbol>
+    </svg>
+    <a class="brand" th:href="@{/admin}">
+        <strong th:text="${shopName}" translate="no">Shop</strong>
+        <span>管理后台</span>
+    </a>
+    <nav class="side-nav" aria-label="后台导航">
+        <a th:href="@{/admin}" th:attr="aria-current=${nav == 'dashboard'} ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#a-home"/></svg>概览</a>
+        <a th:href="@{/admin/orders}" th:attr="aria-current=${nav == 'orders'} ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#a-orders"/></svg>订单</a>
+        <a th:href="@{/admin/products}" th:attr="aria-current=${nav == 'products'} ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#a-box"/></svg>商品</a>
+        <a th:href="@{/admin/categories}" th:attr="aria-current=${nav == 'categories'} ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#a-folder"/></svg>分类</a>
+        <a th:href="@{/admin/users}" th:attr="aria-current=${nav == 'users'} ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#a-users"/></svg>用户</a>
     </nav>
-    <div class="sidebar-foot">
-        <a th:href="@{/}" target="_blank">查看前台 ↗</a>
-        <div class="muted" th:text="${currentUser.username}"></div>
-        <div class="muted" th:text="'支付通道：' + ${paymentProvider}"></div>
-        <form th:action="@{/logout}" method="post"><button type="submit" class="linklike">退出登录</button></form>
+    <div class="side-foot">
+        <a th:href="@{/}" target="_blank" rel="noopener">查看前台 <svg class="icon xs" aria-hidden="true"><use href="#a-ext"/></svg></a>
+        <span class="provider">支付通道 <b th:text="${paymentProvider}" th:classappend="${paymentProvider == 'mock'} ? 'mock'">mock</b></span>
+        <span class="who" th:text="${currentUser.username}"></span>
+        <form th:action="@{/logout}" method="post"><button type="submit">退出登录</button></form>
     </div>
 </aside>
 
-<div th:fragment="flash">
-    <div class="alert error" th:if="${error}" th:text="${error}"></div>
-    <div class="alert ok" th:if="${message}" th:text="${message}"></div>
-</div>
+<div th:fragment="flash" class="flash" role="status" aria-live="polite"><div class="alert error" th:if="${error}"><svg class="icon" aria-hidden="true"><use href="#a-alert"/></svg><span th:text="${error}"></span></div><div class="alert ok" th:if="${message}"><svg class="icon" aria-hidden="true"><use href="#a-check"/></svg><span th:text="${message}"></span></div></div>
 
-<nav th:fragment="pager(page, baseUrl)" class="pager" th:if="${page.totalPages > 1}">
-    <a th:if="${page.hasPrevious()}" th:href="@{${baseUrl}(page=${page.number - 1}, q=${q}, status=${status})}">上一页</a>
-    <span th:text="${page.number + 1} + ' / ' + ${page.totalPages} + '（共 ' + ${page.totalElements} + ' 条）'"></span>
-    <a th:if="${page.hasNext()}" th:href="@{${baseUrl}(page=${page.number + 1}, q=${q}, status=${status})}">下一页</a>
+<nav th:fragment="pager(page, baseUrl)" class="pager" aria-label="分页">
+    <span th:text="'共 ' + ${page.totalElements} + ' 条' + (${page.totalPages > 1} ? '，第 ' + (${page.number} + 1) + ' / ' + ${page.totalPages} + ' 页' : '')">共 0 条</span>
+    <span class="links" th:if="${page.totalPages > 1}">
+        <a class="btn sm" th:if="${page.hasPrevious()}" th:href="@{${baseUrl}(page=${page.number - 1}, q=${q}, status=${status})}" rel="prev">上一页</a>
+        <a class="btn sm" th:if="${page.hasNext()}" th:href="@{${baseUrl}(page=${page.number + 1}, q=${q}, status=${status})}" rel="next">下一页</a>
+    </span>
 </nav>
 
 </body>

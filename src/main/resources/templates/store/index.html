@@ -3,40 +3,70 @@
 <head th:replace="~{store/fragments :: head('Home', 'Shop our curated collection with worldwide shipping.')}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<section class="hero">
-    <div class="container">
-        <h1>Made well. Shipped worldwide.</h1>
-        <p>Everyday essentials designed to last — delivered to your door.</p>
-        <p class="muted" th:if="${freeShippingThreshold != null and freeShippingThreshold.signum() > 0}"
-           th:text="'Free shipping on orders over ' + ${@fmt.money(freeShippingThreshold, currency)}">Free shipping</p>
-        <a class="btn" th:href="@{/products}">Shop now</a>
-    </div>
-</section>
+<main id="main" th:with="featuredIds=${featured.![id]}">
+    <section class="drawer" aria-labelledby="drawer-title">
+        <div class="drawer-front">
+            <div class="wrap">
+                <div class="label-holder">
+                    <h1 id="drawer-title" th:text="${shopName}" translate="no">Shop</h1>
+                    <p class="lede"><strong>Made well. Shipped worldwide.</strong> Everyday essentials designed to last — delivered to your door.</p>
+                    <p class="terms">
+                        <span th:if="${freeShippingThreshold != null and freeShippingThreshold.signum() > 0}"
+                              th:text="'Free shipping over ' + ${@fmt.money(freeShippingThreshold, currency)}">Free shipping</span>
+                        <span>Secure checkout</span>
+                        <span>Cards, Apple Pay, Google Pay</span>
+                    </p>
+                </div>
+                <span class="drawer-pull" aria-hidden="true"></span>
+            </div>
+        </div>
+        <div class="wrap"><div th:replace="~{store/fragments :: flash}"></div></div>
 
-<main class="container">
-    <section th:if="${!featured.isEmpty()}">
-        <h2>Featured</h2>
-        <div class="grid">
-            <th:block th:each="p : ${featured}"><a th:replace="~{store/fragments :: card(${p})}"></a></th:block>
+        <div class="drawer-bed">
+            <div class="wrap">
+                <h2 class="visually-hidden">Featured</h2>
+                <div class="bed" th:if="${!featured.isEmpty()}">
+                    <th:block th:each="p, st : ${featured}" th:if="${st.first}">
+                        <div class="bed-lead"><article th:replace="~{store/fragments :: card(${p}, true)}"></article></div>
+                    </th:block>
+                    <div class="bed-rest">
+                        <th:block th:each="p, st : ${featured}" th:unless="${st.first}">
+                            <article th:replace="~{store/fragments :: card(${p}, true)}"></article>
+                        </th:block>
+                    </div>
+                    <nav class="bed-index" aria-labelledby="index-title" th:if="${!navCategories.isEmpty()}">
+                        <h2 id="index-title">Shop by category</h2>
+                        <ul>
+                            <li th:each="c : ${navCategories}">
+                                <a th:href="@{/c/{s}(s=${c.slug})}">
+                                    <span><span class="idx-name" th:text="${c.name}">Category</span>
+                                        <span class="idx-desc" th:if="${c.description}" th:text="${c.description}"></span></span>
+                                    <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+                                </a>
+                            </li>
+                        </ul>
+                        <a class="btn secondary small all" th:href="@{/products}">Browse all products</a>
+                    </nav>
+                </div>
+                <div class="empty" th:if="${featured.isEmpty()}">
+                    <h2>The drawer is being filled</h2>
+                    <p>New pieces are on their way. In the meantime, browse everything that is in stock.</p>
+                    <div class="actions"><a class="btn" th:href="@{/products}">Browse all products</a></div>
+                </div>
+            </div>
         </div>
     </section>
 
-    <section th:if="${!navCategories.isEmpty()}">
-        <h2>Shop by category</h2>
-        <div class="cat-tiles">
-            <a th:each="c : ${navCategories}" class="cat-tile" th:href="@{/c/{s}(s=${c.slug})}">
-                <strong th:text="${c.name}">Category</strong>
-                <span class="muted" th:text="${c.description}"></span>
-            </a>
-        </div>
-    </section>
-
-    <section th:if="${!newArrivals.isEmpty()}">
-        <h2>New arrivals</h2>
-        <div class="grid">
-            <th:block th:each="p : ${newArrivals}"><a th:replace="~{store/fragments :: card(${p})}"></a></th:block>
+    <section class="section" th:if="${!featuredIds.containsAll(newArrivals.![id])}" aria-labelledby="arrivals-title">
+        <div class="wrap">
+            <div class="section-head">
+                <h2 id="arrivals-title">New arrivals</h2>
+                <a th:href="@{/products}">View all</a>
+            </div>
+            <div class="grid">
+                <th:block th:each="p : ${newArrivals}" th:unless="${featuredIds.contains(p.id)}"><article th:replace="~{store/fragments :: card(${p}, false)}"></article></th:block>
+            </div>
         </div>
     </section>
 </main>

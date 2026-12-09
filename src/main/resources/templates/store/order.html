@@ -1,69 +1,79 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{store/fragments :: head('Order ' + ${order.orderNo}, null)}">
-    <meta name="robots" content="noindex">
-</head>
+<head th:replace="~{store/fragments :: head('Order ' + ${order.orderNo}, null)}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<main class="container narrow">
-    <div class="order-head">
-        <h1 th:text="'Order ' + ${order.orderNo}">Order</h1>
-        <span class="status" th:classappend="'s-' + ${order.status}" th:text="${order.status.enLabel}">Status</span>
+<main id="main" class="wrap narrow">
+    <div th:replace="~{store/fragments :: flash}"></div>
+    <div class="record-head">
+        <div>
+            <h1 th:text="'Order ' + ${order.orderNo}">Order</h1>
+            <p class="typed" th:text="'Placed ' + ${@fmt.dt(order.createdAt)}">Placed</p>
+        </div>
+        <span class="status-stamp" th:classappend="'s-' + ${order.status}" th:text="${order.status.enLabel}">Status</span>
     </div>
 
-    <div class="alert ok" th:if="${order.status.name() == 'PAID'}">
-        Thank you! Your payment was received. We'll email <strong th:text="${order.email}"></strong> when your order ships.
-    </div>
-    <div class="alert info" th:if="${processing}">
-        We're confirming your payment. This usually takes a few seconds —
-        <a th:href="@{/orders/{n}(n=${order.orderNo}, token=${token}, paid=1)}">refresh this page</a>.
-    </div>
-    <div class="alert info" th:if="${order.status.name() == 'SHIPPED'}">
-        Shipped via <strong th:text="${order.carrier}"></strong>, tracking number
-        <strong th:text="${order.trackingNo}"></strong>.
-    </div>
+    <div class="record">
+        <th:block th:if="${order.status.name() == 'PENDING_PAYMENT'}"><ol th:replace="~{store/fragments :: stations(3)}"></ol></th:block>
 
-    <div th:if="${canPay and !processing}" class="pay-box">
-        <p>This order is awaiting payment. Items are reserved until
-            <strong th:text="${@fmt.dt(order.expiresAt)}"></strong>.</p>
-        <form th:action="@{/orders/{n}/pay(n=${order.orderNo})}" method="post" class="inline">
-            <input type="hidden" name="token" th:value="${token}">
-            <button type="submit" class="btn">Pay now</button>
-        </form>
-        <form th:action="@{/orders/{n}/cancel(n=${order.orderNo})}" method="post" class="inline"
-              onsubmit="return confirm('Cancel this order?')">
-            <input type="hidden" name="token" th:value="${token}">
-            <button type="submit" class="linklike">Cancel order</button>
-        </form>
+        <div class="alert ok" th:if="${order.status.name() == 'PAID'}" role="status">
+            <span>Thank you! Your payment was received. We'll email <strong th:text="${order.email}"></strong> when your order ships.</span>
+        </div>
+        <div class="alert info" th:if="${processing}" role="status">
+            <span>We're confirming your payment. This usually takes a few seconds —
+            <a th:href="@{/orders/{n}(n=${order.orderNo}, token=${token}, paid=1)}">refresh this page</a>.</span>
+        </div>
+        <div class="alert info" th:if="${order.status.name() == 'SHIPPED'}">
+            <span>Shipped via <strong th:text="${order.carrier}"></strong>, tracking number
+            <strong class="typed" th:text="${order.trackingNo}"></strong>.</span>
+        </div>
+
+        <div th:if="${canPay and !processing}" class="pay-box">
+            <p>This order is awaiting payment. Your items are reserved until
+                <strong class="typed" th:text="${@fmt.dt(order.expiresAt)}"></strong>.</p>
+            <div class="actions">
+                <form th:action="@{/orders/{n}/pay(n=${order.orderNo})}" method="post">
+                    <input type="hidden" name="token" th:value="${token}">
+                    <button type="submit" class="btn" data-busy="Opening payment…">
+                        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Pay now
+                    </button>
+                </form>
+                <form th:action="@{/orders/{n}/cancel(n=${order.orderNo})}" method="post" data-confirm="Cancel this order? Your reserved items will be released.">
+                    <input type="hidden" name="token" th:value="${token}">
+                    <button type="submit" class="linklike danger">Cancel order</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="till flush">
+            <ul class="lines">
+                <li class="line" th:each="i : ${order.items}">
+                    <span class="thumb"><img th:if="${i.imageUrl}" th:src="${i.imageUrl}" alt="" width="72" height="72"></span>
+                    <div class="what">
+                        <span class="name" th:text="${i.displayName}"></span>
+                        <div class="unit" th:text="${i.quantity} + ' × ' + ${@fmt.money(i.unitPrice, order.currency)}"></div>
+                    </div>
+                    <div class="total" th:text="${@fmt.money(i.lineTotal, order.currency)}"></div>
+                </li>
+            </ul>
+            <div class="stack">
+                <div class="slip">
+                    <div class="row"><span>Subtotal</span><span class="v" th:text="${@fmt.money(order.subtotal, order.currency)}"></span></div>
+                    <div class="row"><span>Shipping</span><span class="v" th:text="${order.shippingFee.signum() == 0 ? 'Free' : @fmt.money(order.shippingFee, order.currency)}"></span></div>
+                    <div class="row total"><span>Total</span><span class="v" th:text="${@fmt.money(order.total, order.currency)}"></span></div>
+                </div>
+                <section class="ship-to" aria-labelledby="ship-title">
+                    <h2 id="ship-title">Ship to</h2>
+                    <address>
+                        <span th:text="${order.shippingAddress.name}"></span><br>
+                        <span th:text="${order.shippingAddress.singleLine()}"></span>
+                    </address>
+                </section>
+            </div>
+        </div>
+        <p class="muted small">Bookmark this page to check your order status later.</p>
     </div>
-
-    <table class="lines">
-        <tbody>
-        <tr th:each="i : ${order.items}">
-            <td class="item">
-                <img th:if="${i.imageUrl}" th:src="${i.imageUrl}" alt="">
-                <span th:text="${i.displayName}"></span>
-            </td>
-            <td th:text="'× ' + ${i.quantity}"></td>
-            <td class="r" th:text="${@fmt.money(i.lineTotal, order.currency)}"></td>
-        </tr>
-        </tbody>
-    </table>
-
-    <div class="summary">
-        <div class="row"><span>Subtotal</span><span th:text="${@fmt.money(order.subtotal, order.currency)}"></span></div>
-        <div class="row"><span>Shipping</span><span th:text="${@fmt.money(order.shippingFee, order.currency)}"></span></div>
-        <div class="row total"><span>Total</span><span th:text="${@fmt.money(order.total, order.currency)}"></span></div>
-    </div>
-
-    <h3>Ship to</h3>
-    <p>
-        <span th:text="${order.shippingAddress.name}"></span><br>
-        <span th:text="${order.shippingAddress.singleLine()}"></span>
-    </p>
-    <p class="muted small">Bookmark this page to check your order status later.</p>
 </main>
 
 <footer th:replace="~{store/fragments :: footer}"></footer>

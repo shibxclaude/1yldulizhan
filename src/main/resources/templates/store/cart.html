@@ -3,61 +3,71 @@
 <head th:replace="~{store/fragments :: head('Cart', null)}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<main class="container">
-    <h1>Your cart</h1>
+<main id="main" class="wrap">
+    <div th:replace="~{store/fragments :: flash}"></div>
+    <div class="page-head">
+        <h1>Your cart</h1>
+    </div>
 
     <div th:if="${cart.isEmpty()}" class="empty">
-        <p>Your cart is empty.</p>
-        <a class="btn" th:href="@{/products}">Continue shopping</a>
+        <h2>Your cart is empty</h2>
+        <p>Items you add will be kept here while you browse.</p>
+        <div class="actions"><a class="btn" th:href="@{/products}">Continue shopping</a></div>
     </div>
 
-    <div th:unless="${cart.isEmpty()}" class="cart-layout">
-        <div>
-            <div class="alert error" th:each="w : ${cart.warnings()}" th:text="${w}"></div>
-            <table class="lines">
-                <thead>
-                <tr><th>Item</th><th>Price</th><th>Qty</th><th class="r">Total</th><th></th></tr>
-                </thead>
-                <tbody>
-                <tr th:each="l : ${cart.lines()}" th:classappend="${!l.available()} ? 'unavailable'">
-                    <td class="item">
-                        <img th:if="${l.imageUrl()}" th:src="${l.imageUrl()}" alt="">
-                        <div>
+    <th:block th:unless="${cart.isEmpty()}">
+        <ol th:replace="~{store/fragments :: stations(1)}"></ol>
+        <div class="till">
+            <div class="stack">
+                <div class="alert error" th:each="w : ${cart.warnings()}" th:text="${w}"></div>
+                <ul class="lines">
+                    <li class="line" th:each="l : ${cart.lines()}" th:classappend="${!l.available()} ? 'unavailable'">
+                        <a class="thumb" th:href="@{/p/{s}(s=${l.productSlug()})}" tabindex="-1" aria-hidden="true">
+                            <img th:if="${l.imageUrl()}" th:src="${l.imageUrl()}" alt="" width="72" height="72">
+                        </a>
+                        <div class="what">
                             <a th:href="@{/p/{s}(s=${l.productSlug()})}" th:text="${l.productName()}">Name</a>
-                            <div class="muted" th:if="${l.variantTitle() != 'Default'}" th:text="${l.variantTitle()}"></div>
+                            <div class="variant" th:if="${l.variantTitle() != 'Default'}" th:text="${l.variantTitle()}"></div>
+                            <div class="unit" th:text="${@fmt.money(l.unitPrice(), currency)} + ' each'">$0 each</div>
                         </div>
-                    </td>
-                    <td th:text="${@fmt.money(l.unitPrice(), currency)}">$0</td>
-                    <td>
-                        <form th:action="@{/cart/update}" method="post" class="qty-form">
-                            <input type="hidden" name="variantId" th:value="${l.variantId()}">
-                            <input type="number" name="quantity" min="0" max="99" th:value="${l.quantity()}">
-                            <button type="submit" class="linklike">Update</button>
-                        </form>
-                    </td>
-                    <td class="r" th:text="${@fmt.money(l.lineTotal(), currency)}">$0</td>
-                    <td>
-                        <form th:action="@{/cart/remove}" method="post">
-                            <input type="hidden" name="variantId" th:value="${l.variantId()}">
-                            <button type="submit" class="linklike" aria-label="Remove">✕</button>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
+                        <div class="total" th:text="${@fmt.money(l.lineTotal(), currency)}">$0</div>
+                        <div class="controls">
+                            <form th:action="@{/cart/update}" method="post">
+                                <input type="hidden" name="variantId" th:value="${l.variantId()}">
+                                <label class="visually-hidden" th:for="'q' + ${l.variantId()}" th:text="'Quantity of ' + ${l.displayName()}">Quantity</label>
+                                <div class="stepper" data-stepper>
+                                    <button type="button" data-step="-1" aria-label="Decrease quantity"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                                    <input th:id="'q' + ${l.variantId()}" type="number" name="quantity" min="0" max="99" inputmode="numeric" th:value="${l.quantity()}">
+                                    <button type="button" data-step="1" aria-label="Increase quantity"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                                </div>
+                                <button type="submit" class="linklike">Update</button>
+                            </form>
+                            <form th:action="@{/cart/remove}" method="post">
+                                <input type="hidden" name="variantId" th:value="${l.variantId()}">
+                                <button type="submit" class="linklike" th:aria-label="'Remove ' + ${l.displayName()}">Remove</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+                <p><a th:href="@{/products}">Continue shopping</a></p>
+            </div>
 
-        <aside class="summary">
-            <div class="row"><span>Subtotal</span><span th:text="${@fmt.money(cart.subtotal(), currency)}"></span></div>
-            <div class="row"><span>Shipping</span>
-                <span th:text="${cart.shipping().signum() == 0 ? 'Free' : @fmt.money(cart.shipping(), currency)}"></span></div>
-            <div class="row total"><span>Total</span><span th:text="${@fmt.money(cart.total(), currency)}"></span></div>
-            <a class="btn wide" th:href="@{/checkout}" th:classappend="${!cart.isCheckoutAllowed()} ? 'disabled'">Checkout</a>
-            <p class="muted small">Taxes and duties may apply depending on your country.</p>
-        </aside>
-    </div>
+            <aside class="slip" aria-labelledby="slip-title">
+                <h2 id="slip-title">Order summary</h2>
+                <div class="row"><span>Subtotal</span><span class="v" th:text="${@fmt.money(cart.subtotal(), currency)}"></span></div>
+                <div class="row"><span>Shipping</span>
+                    <span class="v" th:text="${cart.shipping().signum() == 0 ? 'Free' : @fmt.money(cart.shipping(), currency)}"></span></div>
+                <div class="row total"><span>Total</span><span class="v" th:text="${@fmt.money(cart.total(), currency)}"></span></div>
+                <a class="btn wide" th:if="${cart.isCheckoutAllowed()}" th:href="@{/checkout}">Checkout</a>
+                <th:block th:unless="${cart.isCheckoutAllowed()}">
+                    <button type="button" class="btn wide" disabled aria-describedby="checkout-blocked">Checkout</button>
+                    <p id="checkout-blocked" class="fine">Fix the items marked above to continue.</p>
+                </th:block>
+                <p class="fine">Taxes and duties may apply depending on your country.</p>
+            </aside>
+        </div>
+    </th:block>
 </main>
 
 <footer th:replace="~{store/fragments :: footer}"></footer>

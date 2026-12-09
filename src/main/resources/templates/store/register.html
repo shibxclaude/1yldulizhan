@@ -3,25 +3,30 @@
 <head th:replace="~{store/fragments :: head('Create account', null)}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<main class="container auth">
-    <h1>Create account</h1>
-    <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
-        <label class="field">Name
-            <input th:field="*{fullName}" autocomplete="name">
-        </label>
-        <label class="field">Email
-            <input type="email" th:field="*{email}" autocomplete="email" required>
-            <span class="err" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
-        </label>
-        <label class="field">Password
-            <input type="password" th:field="*{password}" autocomplete="new-password" required minlength="8">
-            <span class="err" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
-        </label>
-        <button type="submit" class="btn wide">Create account</button>
-    </form>
-    <p>Already registered? <a th:href="@{/login}">Sign in</a></p>
+<main id="main" class="sheet-page">
+    <div class="sheet">
+        <h1>Create account</h1>
+        <div th:replace="~{store/fragments :: flash}"></div>
+        <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+            <label class="field"><span>Name <span class="opt">(optional)</span></span>
+                <input th:field="*{fullName}" autocomplete="name">
+            </label>
+            <label class="field"><span>Email</span>
+                <input type="email" th:field="*{email}" autocomplete="email" inputmode="email" spellcheck="false" required
+                       th:attr="aria-invalid=${#fields.hasErrors('email')}">
+                <span class="err" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+            </label>
+            <label class="field"><span>Password</span>
+                <input type="password" th:field="*{password}" autocomplete="new-password" required minlength="8"
+                       th:attr="aria-invalid=${#fields.hasErrors('password')}">
+                <span class="hint">At least 8 characters.</span>
+                <span class="err" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+            </label>
+            <button type="submit" class="btn wide" data-busy="Creating account…">Create account</button>
+        </form>
+        <p class="alt">Already registered? <a th:href="@{/login}">Sign in</a></p>
+    </div>
 </main>
 
 <footer th:replace="~{store/fragments :: footer}"></footer>

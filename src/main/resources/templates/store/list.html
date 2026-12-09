@@ -3,29 +3,35 @@
 <head th:replace="~{store/fragments :: head(${heading}, ${category != null ? category.description : null})}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<main class="container">
-    <div class="list-head">
+<main id="main" class="wrap">
+    <div th:replace="~{store/fragments :: flash}"></div>
+    <div class="page-head">
         <div>
             <h1 th:text="${heading}">Products</h1>
-            <p class="muted" th:if="${category != null and category.description != null}" th:text="${category.description}"></p>
+            <p class="desc" th:if="${category != null and category.description != null}" th:text="${category.description}"></p>
+            <p class="count" th:text="${page.totalElements} + (${page.totalElements == 1} ? ' item' : ' items')">0 items</p>
         </div>
-        <form method="get" th:action="@{${baseUrl}}" class="sort">
+        <form method="get" th:action="@{${baseUrl}}" class="sort" th:unless="${page.isEmpty()}">
             <input type="hidden" name="q" th:value="${q}" th:if="${q}">
-            <label>Sort
-                <select name="sort" onchange="this.form.submit()">
-                    <option value="" th:selected="${sort == null or sort == ''}">Newest</option>
-                    <option value="name" th:selected="${sort == 'name'}">Name A–Z</option>
-                    <option value="oldest" th:selected="${sort == 'oldest'}">Oldest</option>
-                </select>
-            </label>
+            <label for="sort">Sort by</label>
+            <select id="sort" name="sort" onchange="this.form.submit()">
+                <option value="" th:selected="${sort == null or sort == ''}">Newest</option>
+                <option value="name" th:selected="${sort == 'name'}">Name A–Z</option>
+                <option value="oldest" th:selected="${sort == 'oldest'}">Oldest</option>
+            </select>
+            <noscript><button type="submit" class="btn small secondary">Apply</button></noscript>
         </form>
     </div>
 
-    <p th:if="${page.isEmpty()}" class="empty">No products found.</p>
-    <div class="grid">
-        <th:block th:each="p : ${page.content}"><a th:replace="~{store/fragments :: card(${p})}"></a></th:block>
+    <div class="empty" th:if="${page.isEmpty()}">
+        <h2 th:text="${q != null and !q.isBlank()} ? 'Nothing matches “' + ${q} + '”' : 'Nothing here yet'">No products found</h2>
+        <p th:if="${q != null and !q.isBlank()}">Check the spelling, or try a broader word like “cotton” or “bag”.</p>
+        <p th:unless="${q != null and !q.isBlank()}">This collection is empty for now. Everything in stock is in Shop all.</p>
+        <div class="actions"><a class="btn" th:href="@{/products}">Browse all products</a></div>
+    </div>
+    <div class="grid" th:unless="${page.isEmpty()}">
+        <th:block th:each="p : ${page.content}"><article th:replace="~{store/fragments :: card(${p}, false)}"></article></th:block>
     </div>
     <nav th:replace="~{store/fragments :: pager(${page}, ${baseUrl})}"></nav>
 </main>

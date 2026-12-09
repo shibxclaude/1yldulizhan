@@ -3,76 +3,101 @@
 <head th:replace="~{store/fragments :: head('Checkout', null)}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<main class="container cart-layout">
-    <form th:action="@{/checkout}" th:object="${form}" method="post" class="checkout-form" novalidate>
-        <h1>Checkout</h1>
-        <p class="muted" th:if="${currentUser == null}">
-            Have an account? <a th:href="@{/login}">Sign in</a> to track your orders. Or continue as a guest.
-        </p>
+<main id="main" class="wrap">
+    <div th:replace="~{store/fragments :: flash}"></div>
+    <div class="page-head"><h1>Checkout</h1></div>
+    <ol th:replace="~{store/fragments :: stations(2)}"></ol>
 
-        <h3>Contact</h3>
-        <label class="field">Email
-            <input type="email" th:field="*{email}" autocomplete="email" required>
-            <span class="err" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
-        </label>
+    <div class="till">
+        <form th:action="@{/checkout}" th:object="${form}" method="post" class="checkout-form" novalidate>
+            <p class="signin-hint" th:if="${currentUser == null}">
+                Have an account? <a th:href="@{/login}">Sign in</a> to track your orders, or continue as a guest.
+            </p>
 
-        <h3>Shipping address</h3>
-        <label class="field">Full name
-            <input th:field="*{fullName}" autocomplete="name" required>
-            <span class="err" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
-        </label>
-        <label class="field">Country / region
-            <select th:field="*{country}" autocomplete="country" required>
-                <option value="">Select…</option>
-                <option th:each="c : ${countries}" th:value="${c.code()}" th:text="${c.name()}"></option>
-            </select>
-            <span class="err" th:if="${#fields.hasErrors('country')}" th:errors="*{country}"></span>
-        </label>
-        <label class="field">Address
-            <input th:field="*{line1}" autocomplete="address-line1" required>
-            <span class="err" th:if="${#fields.hasErrors('line1')}" th:errors="*{line1}"></span>
-        </label>
-        <label class="field">Apartment, suite, etc. (optional)
-            <input th:field="*{line2}" autocomplete="address-line2">
-        </label>
-        <div class="field-row">
-            <label class="field">City
-                <input th:field="*{city}" autocomplete="address-level2" required>
-                <span class="err" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></span>
-            </label>
-            <label class="field">State / province
-                <input th:field="*{state}" autocomplete="address-level1">
-            </label>
-            <label class="field">Postal code
-                <input th:field="*{postalCode}" autocomplete="postal-code" required>
-                <span class="err" th:if="${#fields.hasErrors('postalCode')}" th:errors="*{postalCode}"></span>
-            </label>
-        </div>
-        <label class="field">Phone (for delivery questions)
-            <input type="tel" th:field="*{phone}" autocomplete="tel">
-            <span class="err" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
-        </label>
-        <label class="field">Order note (optional)
-            <textarea th:field="*{note}" rows="2"></textarea>
-        </label>
+            <div class="alert error" th:if="${#fields.hasErrors('*')}" role="alert" tabindex="-1" id="form-errors">
+                Please check the highlighted fields.
+            </div>
 
-        <button type="submit" class="btn wide">Continue to payment</button>
-        <p class="muted small">You'll be redirected to our secure payment page. Your items are reserved for 30 minutes.</p>
-    </form>
+            <fieldset class="panel">
+                <legend>Contact</legend>
+                <label class="field"><span>Email</span>
+                    <input type="email" th:field="*{email}" autocomplete="email" inputmode="email" spellcheck="false" required
+                           th:attr="aria-invalid=${#fields.hasErrors('email')}">
+                    <span class="hint">We'll send your order updates here.</span>
+                    <span class="err" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                </label>
+            </fieldset>
 
-    <aside class="summary">
-        <h3>Order summary</h3>
-        <div class="mini-line" th:each="l : ${cart.lines()}">
-            <span th:text="${l.displayName()} + ' × ' + ${l.quantity()}"></span>
-            <span th:text="${@fmt.money(l.lineTotal(), currency)}"></span>
-        </div>
-        <div class="row"><span>Subtotal</span><span th:text="${@fmt.money(cart.subtotal(), currency)}"></span></div>
-        <div class="row"><span>Shipping</span>
-            <span th:text="${cart.shipping().signum() == 0 ? 'Free' : @fmt.money(cart.shipping(), currency)}"></span></div>
-        <div class="row total"><span>Total</span><span th:text="${@fmt.money(cart.total(), currency)}"></span></div>
-    </aside>
+            <fieldset class="panel">
+                <legend>Shipping address</legend>
+                <label class="field"><span>Full name</span>
+                    <input th:field="*{fullName}" autocomplete="name" required th:attr="aria-invalid=${#fields.hasErrors('fullName')}">
+                    <span class="err" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+                </label>
+                <label class="field"><span>Country / region</span>
+                    <select th:field="*{country}" autocomplete="country" required th:attr="aria-invalid=${#fields.hasErrors('country')}">
+                        <option value="">Select…</option>
+                        <option th:each="c : ${countries}" th:value="${c.code()}" th:text="${c.name()}"></option>
+                    </select>
+                    <span class="err" th:if="${#fields.hasErrors('country')}" th:errors="*{country}"></span>
+                </label>
+                <label class="field"><span>Address</span>
+                    <input th:field="*{line1}" autocomplete="address-line1" required th:attr="aria-invalid=${#fields.hasErrors('line1')}">
+                    <span class="err" th:if="${#fields.hasErrors('line1')}" th:errors="*{line1}"></span>
+                </label>
+                <label class="field"><span>Apartment, suite, etc. <span class="opt">(optional)</span></span>
+                    <input th:field="*{line2}" autocomplete="address-line2">
+                </label>
+                <div class="field-row">
+                    <label class="field"><span>City</span>
+                        <input th:field="*{city}" autocomplete="address-level2" required th:attr="aria-invalid=${#fields.hasErrors('city')}">
+                        <span class="err" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></span>
+                    </label>
+                    <label class="field"><span>State / province <span class="opt">(if any)</span></span>
+                        <input th:field="*{state}" autocomplete="address-level1">
+                    </label>
+                    <label class="field"><span>Postal code</span>
+                        <input th:field="*{postalCode}" autocomplete="postal-code" required th:attr="aria-invalid=${#fields.hasErrors('postalCode')}">
+                        <span class="err" th:if="${#fields.hasErrors('postalCode')}" th:errors="*{postalCode}"></span>
+                    </label>
+                </div>
+                <label class="field"><span>Phone <span class="opt">(for delivery questions)</span></span>
+                    <input type="tel" th:field="*{phone}" autocomplete="tel" inputmode="tel" th:attr="aria-invalid=${#fields.hasErrors('phone')}">
+                    <span class="err" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                </label>
+                <label class="field"><span>Order note <span class="opt">(optional)</span></span>
+                    <textarea th:field="*{note}" rows="2"></textarea>
+                </label>
+            </fieldset>
+
+            <div class="stack">
+                <button type="submit" class="btn wide" data-busy="Reserving your items…">Continue to payment</button>
+                <p class="pay-note">
+                    <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+                    <span>You'll be redirected to our secure payment page. Your items are reserved for 30 minutes.</span>
+                </p>
+            </div>
+        </form>
+
+        <aside class="slip" aria-labelledby="slip-title">
+            <h2 id="slip-title">Order summary</h2>
+            <div class="mini" th:each="l : ${cart.lines()}">
+                <span class="thumb">
+                    <img th:if="${l.imageUrl()}" th:src="${l.imageUrl()}" alt="" width="48" height="48">
+                    <span class="qty-badge" th:text="${l.quantity()}" th:aria-label="'Quantity ' + ${l.quantity()}">1</span>
+                </span>
+                <span th:text="${l.displayName()}"></span>
+                <span class="v" th:text="${@fmt.money(l.lineTotal(), currency)}"></span>
+            </div>
+            <div class="sep"></div>
+            <div class="row"><span>Subtotal</span><span class="v" th:text="${@fmt.money(cart.subtotal(), currency)}"></span></div>
+            <div class="row"><span>Shipping</span>
+                <span class="v" th:text="${cart.shipping().signum() == 0 ? 'Free' : @fmt.money(cart.shipping(), currency)}"></span></div>
+            <div class="row total"><span>Total</span><span class="v" th:text="${@fmt.money(cart.total(), currency)}"></span></div>
+            <p class="fine"><a th:href="@{/cart}">Edit cart</a></p>
+        </aside>
+    </div>
 </main>
 
 <footer th:replace="~{store/fragments :: footer}"></footer>

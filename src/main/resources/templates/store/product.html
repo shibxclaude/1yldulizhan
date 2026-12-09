@@ -4,59 +4,103 @@
         ${product.seoDescription != null ? product.seoDescription : product.summary})}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<main class="container product-page">
-    <div class="gallery">
-        <img class="main-img" th:if="${product.coverUrl}" th:src="${product.coverUrl}" th:alt="${product.name}">
-        <div class="thumbs" th:if="${product.images.size() > 1}">
-            <img th:each="img : ${product.images}" th:src="${img.url}" th:alt="${img.alt}"
-                 onclick="document.querySelector('.main-img').src = this.src">
-        </div>
-    </div>
-
-    <div class="buybox">
-        <p class="crumbs" th:if="${product.category != null}">
-            <a th:href="@{/c/{s}(s=${product.category.slug})}" th:text="${product.category.name}">Category</a>
-        </p>
-        <h1 th:text="${product.name}">Product</h1>
-        <p class="lead" th:text="${product.summary}"></p>
-
-        <form th:action="@{/cart/add}" method="post" class="buy-form">
-            <input type="hidden" name="returnTo" th:value="'/p/' + ${product.slug}">
-
-            <th:block th:if="${product.activeVariants.size() == 1}"
-                      th:with="v=${product.activeVariants[0]}">
-                <p class="price-lg">
-                    <span th:text="${@fmt.money(v.price, currency)}">$0</span>
-                    <s class="muted" th:if="${v.onSale}" th:text="${@fmt.money(v.compareAtPrice, currency)}"></s>
+<main id="main" class="wrap">
+    <div th:replace="~{store/fragments :: flash}"></div>
+    <div class="product">
+        <div class="gallery" data-gallery>
+            <div class="mount">
+                <div class="plate">
+                    <img th:if="${product.coverUrl}" th:src="${product.coverUrl}" th:alt="${product.name}"
+                         width="800" height="800" fetchpriority="high" data-gallery-main>
+                    <span class="no-image" th:unless="${product.coverUrl}">No image yet</span>
+                    <span class="stamp" th:unless="${product.inStock}">Sold out</span>
+                </div>
+                <div class="mount-thumbs" th:if="${product.images.size() > 1}" role="group" aria-label="Product images">
+                    <button type="button" th:each="img, st : ${product.images}"
+                            th:attr="data-src=${img.url}, data-alt=${img.alt != null ? img.alt : product.name}, aria-current=${st.first}"
+                            th:aria-label="'Show image ' + ${st.count} + ' of ' + ${st.size}">
+                        <img th:src="${img.url}" alt="" loading="lazy" width="72" height="72">
+                    </button>
+                </div>
+                <p class="mount-foot">
+                    <span th:text="'No. ' + ${#numbers.formatInteger(product.id, 4)}">No. 0001</span>
+                    <span th:if="${product.category != null}" th:text="${product.category.name}">Category</span>
                 </p>
-                <input type="hidden" name="variantId" th:value="${v.id}">
-                <p class="muted" th:if="${v.stock > 0 and v.stock <= 5}" th:text="'Only ' + ${v.stock} + ' left'"></p>
-            </th:block>
+            </div>
+        </div>
 
-            <th:block th:if="${product.activeVariants.size() > 1}">
-                <p class="price-lg"
-                   th:text="${product.minPrice.compareTo(product.maxPrice) == 0 ? @fmt.money(product.minPrice, currency)
-                            : @fmt.money(product.minPrice, currency) + ' – ' + @fmt.money(product.maxPrice, currency)}">$0</p>
-                <label class="field">Option
-                    <select name="variantId" required>
-                        <option th:each="v : ${product.activeVariants}" th:value="${v.id}" th:disabled="${v.stock <= 0}"
-                                th:text="${v.title} + ' — ' + ${@fmt.money(v.price, currency)} + (${v.stock <= 0} ? ' (sold out)' : '')">
-                            Option
-                        </option>
-                    </select>
-                </label>
-            </th:block>
+        <div class="buy">
+            <nav class="crumbs" aria-label="Breadcrumb">
+                <a th:href="@{/products}">Shop all</a>
+                <th:block th:if="${product.category != null}">
+                    <span aria-hidden="true">/</span>
+                    <a th:href="@{/c/{s}(s=${product.category.slug})}" th:text="${product.category.name}">Category</a>
+                </th:block>
+            </nav>
+            <div>
+                <h1 th:text="${product.name}">Product</h1>
+                <p class="summary-line" th:if="${product.summary}" th:text="${product.summary}"></p>
+            </div>
 
-            <label class="field qty">Quantity
-                <input type="number" name="quantity" value="1" min="1" max="99">
-            </label>
-            <button type="submit" class="btn wide" th:disabled="${!product.inStock}"
-                    th:text="${product.inStock ? 'Add to cart' : 'Sold out'}">Add to cart</button>
-        </form>
+            <form th:action="@{/cart/add}" method="post" class="buy-card">
+                <input type="hidden" name="returnTo" th:value="'/p/' + ${product.slug}">
 
-        <div class="description" th:if="${product.description}" th:text="${product.description}"></div>
+                <th:block th:if="${product.activeVariants.size() == 1}" th:with="v=${product.activeVariants[0]}">
+                    <p class="price-lg">
+                        <span th:text="${@fmt.money(v.price, currency)}">$0</span>
+                        <s th:if="${v.onSale}" th:text="${@fmt.money(v.compareAtPrice, currency)}"></s>
+                        <span class="save" th:if="${v.onSale}">Sale</span>
+                    </p>
+                    <input type="hidden" name="variantId" th:value="${v.id}">
+                    <p class="stock-note" th:if="${v.stock > 0 and v.stock <= 5}" th:text="'Only ' + ${v.stock} + ' left'"></p>
+                </th:block>
+
+                <th:block th:if="${product.activeVariants.size() > 1}" th:with="firstAvail=${product.activeVariants.^[stock > 0]}">
+                    <p class="price-lg"
+                       th:text="${product.minPrice.compareTo(product.maxPrice) == 0 ? @fmt.money(product.minPrice, currency)
+                                : @fmt.money(product.minPrice, currency) + ' – ' + @fmt.money(product.maxPrice, currency)}">$0</p>
+                    <fieldset class="options">
+                        <legend>Option</legend>
+                        <th:block th:each="v, st : ${product.activeVariants}">
+                            <label class="option">
+                                <input type="radio" name="variantId" th:value="${v.id}" th:disabled="${v.stock <= 0}" required
+                                       th:checked="${firstAvail != null and v.id == firstAvail.id}">
+                                <span>
+                                    <span class="o-title" th:text="${v.title}">Option</span>
+                                    <span class="o-meta">
+                                        <span th:text="${@fmt.money(v.price, currency)}">$0</span>
+                                        <small th:if="${v.stock <= 0}">Sold out</small>
+                                        <small th:if="${v.stock > 0 and v.stock <= 5}" th:text="'Only ' + ${v.stock} + ' left'"></small>
+                                    </span>
+                                </span>
+                            </label>
+                        </th:block>
+                    </fieldset>
+                </th:block>
+
+                <div class="qty" th:if="${product.inStock}">
+                    <label class="qty-label" for="qty">Quantity</label>
+                    <div class="stepper" data-stepper>
+                        <button type="button" data-step="-1" aria-label="Decrease quantity"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                        <input id="qty" type="number" name="quantity" value="1" min="1" max="99" inputmode="numeric">
+                        <button type="button" data-step="1" aria-label="Increase quantity"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn wide" th:if="${product.inStock}" data-busy="Adding…">Add to cart</button>
+                <button type="button" class="btn wide" th:unless="${product.inStock}" disabled>Sold out</button>
+                <p class="pay-note">
+                    <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+                    <span>Secure checkout with cards, Apple Pay and Google Pay. Taxes and duties may apply depending on your country.</span>
+                </p>
+            </form>
+
+            <section class="notes" th:if="${product.description}" aria-labelledby="notes-title">
+                <h2 id="notes-title">Details</h2>
+                <p class="body" th:text="${product.description}"></p>
+            </section>
+        </div>
     </div>
 </main>
 

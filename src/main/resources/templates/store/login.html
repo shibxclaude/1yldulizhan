@@ -3,22 +3,24 @@
 <head th:replace="~{store/fragments :: head('Sign in', null)}"></head>
 <body>
 <header th:replace="~{store/fragments :: header}"></header>
-<div th:replace="~{store/fragments :: flash}"></div>
 
-<main class="container auth">
-    <h1>Sign in</h1>
-    <div class="alert error" th:if="${param.error}">Incorrect email or password.</div>
-    <div class="alert ok" th:if="${param.logout}">You've been signed out.</div>
-    <form th:action="@{/login}" method="post">
-        <label class="field">Email
-            <input type="email" name="username" autocomplete="email" required autofocus>
-        </label>
-        <label class="field">Password
-            <input type="password" name="password" autocomplete="current-password" required>
-        </label>
-        <button type="submit" class="btn wide">Sign in</button>
-    </form>
-    <p>New here? <a th:href="@{/register}">Create an account</a></p>
+<main id="main" class="sheet-page">
+    <div class="sheet">
+        <h1>Sign in</h1>
+        <div th:replace="~{store/fragments :: flash}"></div>
+        <div class="alert error" th:if="${param.error}" role="alert">Incorrect email or password.</div>
+        <div class="alert ok" th:if="${param.logout}" role="status">You've been signed out.</div>
+        <form th:action="@{/login}" method="post">
+            <label class="field"><span>Email</span>
+                <input type="email" name="username" autocomplete="email" inputmode="email" spellcheck="false" required>
+            </label>
+            <label class="field"><span>Password</span>
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit" class="btn wide" data-busy="Signing in…">Sign in</button>
+        </form>
+        <p class="alt">New here? <a th:href="@{/register}">Create an account</a></p>
+    </div>
 </main>
 
 <footer th:replace="~{store/fragments :: footer}"></footer>

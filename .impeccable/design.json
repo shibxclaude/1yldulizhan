@@ -1,0 +1,822 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T07:18:07.105386+00:00",
+  "title": "Design System: Global Shop",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Indigo Stamp Ink",
+        "canonical": "#2a3a9e",
+        "tonalRamp": [
+          "#191d33",
+          "#272f5f",
+          "#313e90",
+          "#3549c6",
+          "#6876cd",
+          "#9aa2d6",
+          "#c7cbe4",
+          "#eff0f6"
+        ]
+      },
+      "primary-press": {
+        "role": "primary",
+        "displayName": "Pressed Ink",
+        "canonical": "#1f2c80",
+        "tonalRamp": [
+          "#191c34",
+          "#262e61",
+          "#2e3c93",
+          "#3246ca",
+          "#6674d0",
+          "#98a1d8",
+          "#c6cae4",
+          "#eff0f6"
+        ]
+      },
+      "primary-tint": {
+        "role": "primary",
+        "displayName": "Ink Wash",
+        "canonical": "#e3e6f4",
+        "tonalRamp": [
+          "#1d2030",
+          "#2e3658",
+          "#3d4984",
+          "#475bb4",
+          "#7582c1",
+          "#a1a9cf",
+          "#cacee0",
+          "#f0f1f5"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "On Ink",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7e7e7e",
+          "#9b9b9b",
+          "#b8b8b8",
+          "#d5d5d5",
+          "#f2f2f2"
+        ]
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Cabinet Steel",
+        "canonical": "#25312d",
+        "tonalRamp": [
+          "#232927",
+          "#3d4a46",
+          "#556c64",
+          "#6c8f83",
+          "#8fa79f",
+          "#b1bfba",
+          "#d2d9d6",
+          "#f1f3f3"
+        ]
+      },
+      "steel-2": {
+        "role": "neutral",
+        "displayName": "Steel Facing",
+        "canonical": "#31403a",
+        "tonalRamp": [
+          "#232927",
+          "#3d4a45",
+          "#566b63",
+          "#6d8e81",
+          "#8fa69d",
+          "#b1bfb9",
+          "#d2d8d6",
+          "#f1f3f2"
+        ]
+      },
+      "steel-line": {
+        "role": "neutral",
+        "displayName": "Steel Seam",
+        "canonical": "#43534c",
+        "tonalRamp": [
+          "#242927",
+          "#3e4944",
+          "#586962",
+          "#708b7f",
+          "#92a49c",
+          "#b2beb9",
+          "#d2d8d5",
+          "#f2f3f2"
+        ]
+      },
+      "on-steel": {
+        "role": "neutral",
+        "displayName": "Steel Label Text",
+        "canonical": "#e8ede9",
+        "tonalRamp": [
+          "#242925",
+          "#3d4940",
+          "#566b5b",
+          "#6e8d75",
+          "#90a594",
+          "#b2beb4",
+          "#d2d8d3",
+          "#f2f3f2"
+        ]
+      },
+      "on-steel-muted": {
+        "role": "neutral",
+        "displayName": "Steel Muted",
+        "canonical": "#a9b7b0",
+        "tonalRamp": [
+          "#242826",
+          "#3f4843",
+          "#596861",
+          "#73897e",
+          "#93a39b",
+          "#b3bdb8",
+          "#d3d7d5",
+          "#f2f3f2"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Archival Mount Board",
+        "canonical": "#e7ebe6",
+        "tonalRamp": [
+          "#252924",
+          "#40493e",
+          "#5b6a57",
+          "#758c70",
+          "#95a591",
+          "#b4beb2",
+          "#d3d8d2",
+          "#f2f3f2"
+        ]
+      },
+      "board-deep": {
+        "role": "neutral",
+        "displayName": "Drawer Bed",
+        "canonical": "#dde2dc",
+        "tonalRamp": [
+          "#252824",
+          "#40483f",
+          "#5b6859",
+          "#768972",
+          "#95a393",
+          "#b5bdb3",
+          "#d4d7d3",
+          "#f2f3f2"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Specimen Sheet",
+        "canonical": "#fcfcfa",
+        "tonalRamp": [
+          "#2c2c21",
+          "#4f4f37",
+          "#75754c",
+          "#9d9d5f",
+          "#b1b185",
+          "#c5c5ab",
+          "#dbdbcf",
+          "#f4f4f1"
+        ]
+      },
+      "tape": {
+        "role": "neutral",
+        "displayName": "Linen Tape",
+        "canonical": "#d9d3bf",
+        "tonalRamp": [
+          "#2c2921",
+          "#504a37",
+          "#766c4c",
+          "#9d8f5e",
+          "#b1a785",
+          "#c5bfab",
+          "#dbd9cf",
+          "#f4f3f1"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Archive Ink",
+        "canonical": "#161a18",
+        "tonalRamp": [
+          "#242826",
+          "#3f4743",
+          "#5a6761",
+          "#73887e",
+          "#94a29b",
+          "#b4bcb8",
+          "#d3d7d5",
+          "#f2f3f2"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#4b544f",
+        "tonalRamp": [
+          "#252826",
+          "#414643",
+          "#5c6560",
+          "#77857d",
+          "#96a09a",
+          "#b5bbb8",
+          "#d4d7d5",
+          "#f2f3f2"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#c6ccc6",
+        "tonalRamp": [
+          "#252725",
+          "#414641",
+          "#5c655c",
+          "#778577",
+          "#96a096",
+          "#b5bbb5",
+          "#d4d6d4",
+          "#f2f3f2"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Pencil Rule",
+        "canonical": "#8f9a93",
+        "tonalRamp": [
+          "#252726",
+          "#414643",
+          "#5c655f",
+          "#77847c",
+          "#969f9a",
+          "#b5bbb7",
+          "#d4d6d5",
+          "#f2f3f2"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Danger Red",
+        "canonical": "#a3291f",
+        "tonalRamp": [
+          "#351917",
+          "#642723",
+          "#993128",
+          "#d23629",
+          "#d6685f",
+          "#db9a94",
+          "#e6c7c4",
+          "#f6efee"
+        ]
+      },
+      "danger-tint": {
+        "role": "semantic",
+        "displayName": "Danger Tint",
+        "canonical": "#f6e4e1",
+        "tonalRamp": [
+          "#321e1a",
+          "#5d3129",
+          "#8d4134",
+          "#c14e3b",
+          "#ca796c",
+          "#d4a49c",
+          "#e3cbc8",
+          "#f5f0ef"
+        ]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Ledger Green",
+        "canonical": "#2d6a44",
+        "tonalRamp": [
+          "#1d2f24",
+          "#30573f",
+          "#3f8258",
+          "#4bb071",
+          "#78be92",
+          "#a3cdb3",
+          "#cbdfd3",
+          "#f0f5f2"
+        ]
+      },
+      "success-tint": {
+        "role": "semantic",
+        "displayName": "Ledger Green Tint",
+        "canonical": "#e1efe5",
+        "tonalRamp": [
+          "#1f2d23",
+          "#35523d",
+          "#477a56",
+          "#58a46d",
+          "#80b58f",
+          "#a8c8b1",
+          "#cdddd2",
+          "#f0f4f1"
+        ]
+      },
+      "admin-bg": {
+        "role": "neutral",
+        "displayName": "Admin Bg",
+        "canonical": "#f2f4f2",
+        "tonalRamp": [
+          "#242824",
+          "#3f473f",
+          "#5a675a",
+          "#738873",
+          "#94a294",
+          "#b4bcb4",
+          "#d3d7d3",
+          "#f2f3f2"
+        ]
+      },
+      "admin-surface": {
+        "role": "neutral",
+        "displayName": "Admin Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7e7e7e",
+          "#9b9b9b",
+          "#b8b8b8",
+          "#d5d5d5",
+          "#f2f2f2"
+        ]
+      },
+      "admin-surface-2": {
+        "role": "neutral",
+        "displayName": "Admin Surface 2",
+        "canonical": "#f7f8f7",
+        "tonalRamp": [
+          "#252825",
+          "#404740",
+          "#5b665b",
+          "#758675",
+          "#95a195",
+          "#b4bbb4",
+          "#d3d7d3",
+          "#f2f3f2"
+        ]
+      },
+      "admin-text": {
+        "role": "neutral",
+        "displayName": "Admin Text",
+        "canonical": "#1a1f1c",
+        "tonalRamp": [
+          "#242826",
+          "#3f4843",
+          "#59685f",
+          "#73897b",
+          "#93a299",
+          "#b3bdb7",
+          "#d3d7d5",
+          "#f2f3f2"
+        ]
+      },
+      "admin-text-muted": {
+        "role": "neutral",
+        "displayName": "Admin Text Muted",
+        "canonical": "#59625d",
+        "tonalRamp": [
+          "#252726",
+          "#414643",
+          "#5d6560",
+          "#78847d",
+          "#979f9a",
+          "#b5bab8",
+          "#d4d6d5",
+          "#f2f3f2"
+        ]
+      },
+      "admin-border": {
+        "role": "neutral",
+        "displayName": "Admin Border",
+        "canonical": "#dce1dd",
+        "tonalRamp": [
+          "#252825",
+          "#404741",
+          "#5a675d",
+          "#748778",
+          "#94a297",
+          "#b4bcb6",
+          "#d3d7d4",
+          "#f2f3f2"
+        ]
+      },
+      "admin-border-strong": {
+        "role": "neutral",
+        "displayName": "Admin Border Strong",
+        "canonical": "#b9c1bc",
+        "tonalRamp": [
+          "#252826",
+          "#404643",
+          "#5c665f",
+          "#76857c",
+          "#96a099",
+          "#b5bbb7",
+          "#d4d7d5",
+          "#f2f3f2"
+        ]
+      },
+      "admin-primary-tint": {
+        "role": "primary",
+        "displayName": "Admin Primary Tint",
+        "canonical": "#e8eaf6",
+        "tonalRamp": [
+          "#1d1f30",
+          "#2e3459",
+          "#3c4785",
+          "#4757b4",
+          "#7580c1",
+          "#a1a8cf",
+          "#cacde0",
+          "#f0f0f5"
+        ]
+      },
+      "admin-danger": {
+        "role": "semantic",
+        "displayName": "Admin Danger",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#371815",
+          "#68241e",
+          "#a02a21",
+          "#dd2c1e",
+          "#de6158",
+          "#e09690",
+          "#e8c5c2",
+          "#f7eeee"
+        ]
+      },
+      "admin-danger-tint": {
+        "role": "semantic",
+        "displayName": "Admin Danger Tint",
+        "canonical": "#fbe9e7",
+        "tonalRamp": [
+          "#361a16",
+          "#662821",
+          "#9b3126",
+          "#d73625",
+          "#d9695c",
+          "#dd9a93",
+          "#e7c7c3",
+          "#f6efee"
+        ]
+      },
+      "admin-success": {
+        "role": "semantic",
+        "displayName": "Admin Success",
+        "canonical": "#1f7a45",
+        "tonalRamp": [
+          "#193324",
+          "#27603f",
+          "#2f9258",
+          "#34c871",
+          "#67cf92",
+          "#99d7b3",
+          "#c6e4d3",
+          "#eff6f2"
+        ]
+      },
+      "admin-success-tint": {
+        "role": "semantic",
+        "displayName": "Admin Success Tint",
+        "canonical": "#e3f2e8",
+        "tonalRamp": [
+          "#1e2e24",
+          "#32553d",
+          "#427f56",
+          "#50ab6e",
+          "#7bbb90",
+          "#a5cbb2",
+          "#ccded2",
+          "#f0f4f2"
+        ]
+      },
+      "admin-warning": {
+        "role": "semantic",
+        "displayName": "Admin Warning",
+        "canonical": "#8f5200",
+        "tonalRamp": [
+          "#3c2a10",
+          "#744a13",
+          "#b36d0e",
+          "#fa9001",
+          "#f2a844",
+          "#ecc084",
+          "#eed9bc",
+          "#f8f3ec"
+        ]
+      },
+      "admin-warning-tint": {
+        "role": "semantic",
+        "displayName": "Admin Warning Tint",
+        "canonical": "#fbefd9",
+        "tonalRamp": [
+          "#382c14",
+          "#6b4f1c",
+          "#a3741e",
+          "#e39b19",
+          "#e1b054",
+          "#e2c48e",
+          "#e9dbc1",
+          "#f7f4ee"
+        ]
+      },
+      "admin-neutral-tint": {
+        "role": "neutral",
+        "displayName": "Admin Neutral Tint",
+        "canonical": "#eceeed",
+        "tonalRamp": [
+          "#252726",
+          "#414643",
+          "#5c6561",
+          "#77857e",
+          "#96a09b",
+          "#b5bbb8",
+          "#d4d6d5",
+          "#f2f3f2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page and drawer-front headings."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Specimen names on labels, cart lines."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running storefront copy."
+      },
+      "label": {
+        "displayName": "Typed Label",
+        "purpose": "Accession numbers, categories, counts, fact keys."
+      },
+      "price": {
+        "displayName": "Typed Price",
+        "purpose": "Every money figure in the storefront."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Sold-out and order-status stamps only."
+      },
+      "admin-headline": {
+        "displayName": "Admin Page Title",
+        "purpose": "Admin page headings."
+      },
+      "admin-title": {
+        "displayName": "Admin Panel Title",
+        "purpose": "Panel heads."
+      },
+      "admin-body": {
+        "displayName": "Admin Body",
+        "purpose": "Admin copy and tables."
+      },
+      "admin-figure": {
+        "displayName": "Admin KPI Figure",
+        "purpose": "Dashboard KPI values."
+      },
+      "admin-mono": {
+        "displayName": "Admin Identifier",
+        "purpose": "IDs, SKUs, tracking numbers only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet",
+        "value": "0 1px 1px rgb(22 26 24 / 0.06), 0 10px 24px -14px rgb(22 26 24 / 0.28)",
+        "purpose": "Every storefront sheet at rest."
+      },
+      {
+        "name": "lift",
+        "value": "0 2px 4px rgb(22 26 24 / 0.08), 0 18px 36px -18px rgb(22 26 24 / 0.34)",
+        "purpose": "Specimen under hover, with a 2px rise."
+      },
+      {
+        "name": "drawer-bed-inset",
+        "value": "inset 0 10px 18px -12px rgb(22 26 24 / 0.45)",
+        "purpose": "The recessed drawer bed under the drawer front."
+      },
+      {
+        "name": "admin-ambient",
+        "value": "0 1px 2px rgb(26 31 28 / 0.06)",
+        "purpose": "Admin panels."
+      },
+      {
+        "name": "admin-raised",
+        "value": "0 4px 12px -2px rgb(26 31 28 / 0.12), 0 1px 3px rgb(26 31 28 / 0.08)",
+        "purpose": "Hovered admin KPI tiles."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px #e3e6f4",
+        "purpose": "Input focus, with an indigo border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All state transitions (150-220ms)."
+      },
+      {
+        "name": "drawer-pull",
+        "value": "600ms clip-path inset(0 0 100% 0) to inset(0)",
+        "purpose": "Home drawer bed opens once on load."
+      },
+      {
+        "name": "specimen-rise",
+        "value": "700ms translateY(18px) and fade, stagger 90/160/230/300ms",
+        "purpose": "Featured specimens rise from the bed; disabled under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm-stack",
+        "value": "480px"
+      },
+      {
+        "name": "drawer-mobile",
+        "value": "720px"
+      },
+      {
+        "name": "header-desktop",
+        "value": "900px"
+      },
+      {
+        "name": "grid-4",
+        "value": "1100px"
+      },
+      {
+        "name": "admin-sidebar",
+        "value": "1024px"
+      },
+      {
+        "name": "admin-aside-wide",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single inked action per view: add to cart, continue, pay.",
+      "html": "<button class=\"ds-btn\">Add to cart</button>",
+      "css": ".ds-btn{font-family: Archivo, system-ui, sans-serif;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 22px;background:#2a3a9e;color:#fff;border:1px solid #2a3a9e;border-radius:2px;font-weight:650;font-size:16px;cursor:pointer;transition:background-color 160ms cubic-bezier(0.16,1,0.3,1),transform 160ms cubic-bezier(0.16,1,0.3,1)}.ds-btn:hover{background:#1f2c80;border-color:#1f2c80}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid #2a3a9e;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined in archive ink; inverts on hover. Secondary specimens, pagers.",
+      "html": "<button class=\"ds-btn-2\">Choose option</button>",
+      "css": ".ds-btn-2{font-family: Archivo, system-ui, sans-serif;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 22px;background:transparent;color:#161a18;border:1px solid #161a18;border-radius:2px;font-weight:650;font-size:16px;cursor:pointer;transition:background-color 160ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-2:hover{background:#161a18;color:#fcfcfa}.ds-btn-2:focus-visible{outline:2px solid #2a3a9e;outline-offset:2px}.ds-btn-2[disabled]{color:#4b544f;border:1px dashed #8f9a93;background:transparent;cursor:not-allowed}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Sheet-white field, pencil-rule stroke, ink-wash focus halo.",
+      "html": "<label class=\"ds-field\"><span>Email</span><input class=\"ds-input\" type=\"email\" placeholder=\"you@example.com\"></label>",
+      "css": ".ds-field{font-family: Archivo, system-ui, sans-serif;display:flex;flex-direction:column;gap:6px;max-width:320px;color:#161a18}.ds-field>span{font-size:14px;font-weight:600}.ds-input{min-height:48px;padding:11px 12px;background:#fcfcfa;color:#161a18;border:1px solid #8f9a93;border-radius:2px;font:inherit;font-size:16px;transition:border-color 160ms,box-shadow 160ms}.ds-input:hover{border-color:#4b544f}.ds-input:focus{outline:none;border-color:#2a3a9e;box-shadow:0 0 0 3px #e3e6f4}"
+    },
+    {
+      "name": "Specimen Sheet",
+      "kind": "card",
+      "refersTo": "specimen-sheet",
+      "description": "Product card: hinged plate plus typed accession label.",
+      "html": "<article class=\"ds-spec\"><div class=\"ds-plate\"><span class=\"ds-stamp\">Sold out</span></div><div class=\"ds-label\"><div class=\"ds-name\">Merino Crew Sweater</div><div class=\"ds-fact\">Fine-gauge merino wool for all seasons.</div><div class=\"ds-meta\"><span>No. 0002</span><span>Apparel</span></div><div class=\"ds-price\">$119.00</div></div></article>",
+      "css": ".ds-spec{font-family: Archivo, system-ui, sans-serif;width:240px;background:#fcfcfa;border:1px solid #c6ccc6;box-shadow:0 1px 1px rgb(22 26 24/.06),0 10px 24px -14px rgb(22 26 24/.28);padding:12px 12px 0;color:#161a18;transition:box-shadow 220ms cubic-bezier(0.16,1,0.3,1),transform 220ms cubic-bezier(0.16,1,0.3,1)}.ds-spec:hover{box-shadow:0 2px 4px rgb(22 26 24/.08),0 18px 36px -18px rgb(22 26 24/.34);transform:translateY(-2px)}.ds-plate{position:relative;aspect-ratio:1;background:#dde2dc}.ds-plate::before,.ds-plate::after{content:\"\";position:absolute;top:-7px;width:34px;height:14px;background:#d9d3bf;opacity:.92;box-shadow:0 1px 1px rgb(22 26 24/.08)}.ds-plate::before{left:12%;rotate:-4deg}.ds-plate::after{right:12%;rotate:3deg}.ds-stamp{position:absolute;right:10px;bottom:12px;rotate:-6deg;font-family: \"Courier Prime\", \"Courier New\", ui-monospace, monospace;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border:2px solid currentColor;border-radius:2px;color:#a3291f;background:rgb(252 252 250/.92)}.ds-label{display:grid;gap:2px;padding:12px 0;margin-top:12px;border-top:1px solid #c6ccc6}.ds-name{font-size:17px;font-weight:650;line-height:1.3}.ds-fact{font-size:14px;color:#4b544f}.ds-meta{display:flex;justify-content:space-between;font-family: \"Courier Prime\", \"Courier New\", ui-monospace, monospace;font-size:13px;color:#4b544f}.ds-price{font-family: \"Courier Prime\", \"Courier New\", ui-monospace, monospace;font-weight:700;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Drawer Navigation",
+      "kind": "nav",
+      "refersTo": "drawer-nav-item",
+      "description": "Storefront header on cabinet steel; current drawer inverts.",
+      "html": "<nav class=\"ds-nav\"><strong>GLOBAL SHOP</strong><a href=\"#\" aria-current=\"page\">Shop all</a><a href=\"#\">Apparel</a><a href=\"#\">Home</a></nav>",
+      "css": ".ds-nav{font-family: Archivo, system-ui, sans-serif;display:flex;align-items:center;gap:4px;background:#25312d;color:#e8ede9;padding:12px 16px}.ds-nav strong{font-weight:800;letter-spacing:.06em;margin-right:16px}.ds-nav a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid #43534c;border-radius:2px;color:#e8ede9;text-decoration:none;font-size:15px;transition:background-color 160ms,border-color 160ms}.ds-nav a:hover{background:#31403a;border-color:#a9b7b0}.ds-nav a[aria-current=page]{background:#e8ede9;color:#25312d;border-color:#e8ede9}.ds-nav a:focus-visible{outline:2px solid #e8ede9;outline-offset:2px}"
+    },
+    {
+      "name": "Status Stamp",
+      "kind": "chip",
+      "refersTo": "",
+      "description": "Storefront order status as a typed, bordered stamp; cancelled goes dashed.",
+      "html": "<span class=\"ds-st ds-paid\">Paid</span> <span class=\"ds-st ds-shipped\">Shipped</span> <span class=\"ds-st ds-cx\">Cancelled</span>",
+      "css": ".ds-st{display:inline-block;font-family: \"Courier Prime\", \"Courier New\", ui-monospace, monospace;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border:2px solid currentColor;border-radius:2px;rotate:-3deg;background:#fcfcfa;margin:8px}.ds-paid{color:#2d6a44}.ds-shipped{color:#2a3a9e}.ds-cx{color:#4b544f;border-style:dashed}"
+    },
+    {
+      "name": "Checkout Stations",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Three numbered stations; current in indigo, stock-reservation point typed.",
+      "html": "<ol class=\"ds-stations\"><li class=\"done\">Cart</li><li aria-current=\"step\">Details <small>stock held</small></li><li>Payment</li></ol>",
+      "css": ".ds-stations{font-family: Archivo, system-ui, sans-serif;display:flex;list-style:none;margin:0;padding:0;counter-reset:st;font-size:14px;width:480px}.ds-stations li{flex:1;display:flex;align-items:center;gap:8px;padding:8px 0;border-top:3px solid #c6ccc6;color:#4b544f;counter-increment:st}.ds-stations li::before{content:counter(st);font-family: \"Courier Prime\", \"Courier New\", ui-monospace, monospace;font-weight:700;width:24px;height:24px;display:inline-grid;place-items:center;border:1.5px solid currentColor;border-radius:50%}.ds-stations li.done{border-top-color:#161a18;color:#161a18}.ds-stations li[aria-current=step]{border-top-color:#2a3a9e;color:#161a18;font-weight:650}.ds-stations li[aria-current=step]::before{background:#2a3a9e;border-color:#2a3a9e;color:#fff}.ds-stations small{font-family: \"Courier Prime\", \"Courier New\", ui-monospace, monospace;font-size:12px;font-weight:400;color:#4b544f}"
+    },
+    {
+      "name": "Admin Buttons",
+      "kind": "button",
+      "refersTo": "admin-button-primary",
+      "description": "Back-room buttons: 36px, 4px corners, system Chinese stack.",
+      "html": "<div class=\"ds-abar\"><button class=\"ds-abtn ds-ap\">确认发货</button><button class=\"ds-abtn\">保存</button><button class=\"ds-abtn ds-ad\">退款</button></div>",
+      "css": ".ds-abar{font-family: -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", system-ui, sans-serif;display:flex;gap:8px;font-size:14px}.ds-abtn{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:4px;border:1px solid #b9c1bc;background:#fff;color:#1a1f1c;font:inherit;font-weight:500;cursor:pointer;transition:background-color 150ms,border-color 150ms}.ds-abtn:hover{background:#f7f8f7;border-color:#59625d}.ds-abtn:active{transform:translateY(1px)}.ds-abtn:focus-visible{outline:2px solid #2a3a9e;outline-offset:2px}.ds-ap{background:#2a3a9e;border-color:#2a3a9e;color:#fff}.ds-ap:hover{background:#1f2c80;border-color:#1f2c80}.ds-ad{color:#b42318;border-color:#e3a59f}.ds-ad:hover{background:#fbe9e7;border-color:#b42318}"
+    },
+    {
+      "name": "Admin Status Badge",
+      "kind": "chip",
+      "refersTo": "admin-badge",
+      "description": "Tinted pill with a dot and text.",
+      "html": "<span class=\"ds-bdg ds-pend\">待支付</span> <span class=\"ds-bdg ds-ok\">已完成</span> <span class=\"ds-bdg\">已取消</span>",
+      "css": ".ds-bdg{font-family: -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#eceeed;color:#59625d}.ds-bdg::before{content:\"\";width:6px;height:6px;border-radius:50%;background:currentColor}.ds-pend{background:#fbefd9;color:#8f5200}.ds-ok{background:#e3f2e8;color:#1f7a45}"
+    },
+    {
+      "name": "Admin Sidebar",
+      "kind": "nav",
+      "refersTo": "admin-nav-item-current",
+      "description": "Cabinet-steel sidebar; current item inverts to pale on steel.",
+      "html": "<nav class=\"ds-side\"><strong>Global Shop</strong><a href=\"#\" aria-current=\"page\">概览</a><a href=\"#\">订单</a><a href=\"#\">商品</a></nav>",
+      "css": ".ds-side{font-family: -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", \"Noto Sans SC\", system-ui, sans-serif;display:grid;gap:2px;width:224px;background:#25312d;color:#e8ede9;padding:24px 12px;font-size:14px}.ds-side strong{padding:0 12px 16px;font-size:15px}.ds-side a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:4px;color:#a9b7b0;text-decoration:none;transition:background-color 150ms,color 150ms}.ds-side a:hover{background:#31403a;color:#e8ede9}.ds-side a[aria-current=page]{background:#e8ede9;color:#25312d;font-weight:600}.ds-side a:focus-visible{outline:2px solid #e8ede9;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Specimen Archive",
+    "overview": "Every product is a catalogued specimen: mounted on a white archival sheet, hinged to it with two strips of linen tape, and identified by a typed accession label that states its real facts (number, name, category, price). The storefront is the cabinet: solid cabinet-steel fields for the header band, the drawer front and the footer; cool mount board as the ground; specimen sheets laid on it. The home page opens as a pulled-out drawer whose front carries a typed label card and whose bed holds the featured specimens in an asymmetric arrangement (one large sheet, smaller sheets beside it). Checkout is a run of numbered stations. The admin is the back room of the same archive: the same steel owns its sidebar and the same indigo stamp ink marks every action, but the work surface is a quiet cool-grey and white panel register with no specimen ornaments.\n\nThe two surfaces share one world and differ deliberately in register. The storefront (English, mobile first) uses Archivo for display and UI and Courier Prime as the typewriter for label data; corners are nearly square (2px) and depth is the soft drop of paper on board. The admin (Chinese, desktop first) uses the system Chinese UI stack, monospace only for IDs, SKUs and tracking numbers, slightly rounder 4px/8px corners, and dense tables. Neither surface uses image generation or raster ornament: the linen hinges, label holder, drawer pull and stamps are all CSS.\n\nState is drawn as a mark rather than colour alone: sold out is a rotated stamp plus a greyed plate; unavailable options are struck through on a dashed border; order status in the storefront is a bordered typed stamp, cancelled and refunded go dashed; admin status is a tinted pill with a dot and text.",
+    "keyCharacteristics": [
+      "Cool archival mount board ground (never cream), white specimen sheets with a hairline edge.",
+      "Cabinet steel, a deep slate green-grey, as solid fields: storefront header, drawer front, footer; admin sidebar.",
+      "Indigo stamp ink is the only action colour, also used for stamps and the current step.",
+      "Archivo for words, Courier Prime for facts (numbers, prices, SKUs, dates, accession labels).",
+      "Linen-tape hinges, typed label cards and stamped marks, all drawn in CSS.",
+      "Admin: same steel and ink, system Chinese stack, tabular figures, no specimen ornaments."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Indigo is reserved for what can be pressed, the current step, and stamps. It is never a decorative fill, heading colour or background field.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cool Board Rule",
+        "body": "The page ground is cool archival board (board) or the admin's cool grey (admin-bg), never cream or warm paper. Warmth appears only in the linen tape hinges.",
+        "section": "colors"
+      },
+      {
+        "name": "The Steel Is a Field Rule",
+        "body": "Cabinet steel appears as large solid bands (header, drawer front, footer, sidebar), never as a small accent or a button colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Typed Fact Rule",
+        "body": "Numbers, prices, SKUs, dates and accession data are set in the label mono with tabular figures; names and sentences never are.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Back Room Rule",
+        "body": "The admin uses the system Chinese stack throughout. Courier Prime and Archivo do not cross into the admin; its only mono is for IDs, SKUs and tracking numbers.",
+        "section": "typography"
+      },
+      {
+        "name": "The Gutter Pacing Rule",
+        "body": "Dense label passages are followed by a quiet sheet or a generous section gap (48px); do not stack two dense blocks without air.",
+        "section": "layout"
+      },
+      {
+        "name": "The Paper Drop Rule",
+        "body": "Shadows are soft and diffuse, as paper on board. No hard offset shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put every product on a specimen sheet with its typed accession label visible; the label never hides behind a hover.",
+      "Do set prices, counts, SKUs, dates and accession numbers in Courier Prime with tabular figures (storefront) or tabular system figures and mono identifiers (admin).",
+      "Do reserve indigo for the single focused action per view, the current step, and stamps.",
+      "Do draw state as a mark: stamp, strike-through, dashed outline, or dot-plus-text, never colour alone.",
+      "Do keep cabinet steel as solid bands: header, drawer front, footer, admin sidebar.",
+      "Do keep the admin in the system Chinese stack with 36px controls, 4px/8px corners and no specimen ornament.",
+      "Do keep linen hinges, label holders and stamps in CSS; they need no raster."
+    ],
+    "donts": [
+      "Don't use a cream or warm paper ground; the board is cool green-grey.",
+      "Don't use indigo as a fill for headings, sections or decoration, and don't introduce a second action colour.",
+      "Don't use hard offset shadows; depth is soft paper on board.",
+      "Don't round storefront controls beyond 2px, or put radius on specimen sheets, slips or ledgers.",
+      "Don't bring hinges, typed slips, stamps or Courier Prime into the admin.",
+      "Don't use glyph characters as icons; icons are the stroked SVG set (1.6 to 1.7 stroke, round caps)."
+    ]
+  }
+}

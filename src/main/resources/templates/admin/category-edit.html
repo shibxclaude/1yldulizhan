@@ -1,31 +1,40 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('编辑分类')}"></head>
-<body class="admin">
+<body class="admin-shell">
 <aside th:replace="~{admin/fragments :: sidebar}"></aside>
 <main class="content narrow">
-    <p><a th:href="@{/admin/categories}">← 分类列表</a></p>
-    <h1 th:text="'编辑分类：' + ${category.name}"></h1>
+    <a class="back" th:href="@{/admin/categories}"><svg class="icon" aria-hidden="true"><use href="#a-back"/></svg>分类列表</a>
+    <div class="page-head"><div class="title"><h1 th:text="'编辑分类：' + ${category.name}"></h1></div></div>
     <div th:replace="~{admin/fragments :: flash}"></div>
 
-    <form class="panel" method="post" th:action="@{/admin/categories/{id}(id=${category.id})}" th:object="${form}">
-        <label class="field">名称 *
-            <input th:field="*{name}" required>
-            <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
-        </label>
-        <label class="field">slug
-            <input th:field="*{slug}">
-            <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
-        </label>
-        <label class="field">描述
-            <textarea th:field="*{description}" rows="3"></textarea>
-        </label>
-        <label class="field">排序
-            <input type="number" th:field="*{sortOrder}">
-        </label>
-        <label class="check"><input type="checkbox" th:field="*{active}"> 前台显示</label>
-        <button type="submit" class="btn">保存</button>
-    </form>
+    <section class="panel">
+        <div class="panel-body">
+            <form method="post" th:action="@{/admin/categories/{id}(id=${category.id})}" th:object="${form}" class="form-grid">
+                <label class="field"><span class="label">名称<span class="req" aria-hidden="true">*</span></span>
+                    <input th:field="*{name}" required th:attr="aria-invalid=${#fields.hasErrors('name')}">
+                    <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+                </label>
+                <label class="field"><span class="label">slug</span>
+                    <input th:field="*{slug}" class="mono" spellcheck="false" th:attr="aria-invalid=${#fields.hasErrors('slug')}">
+                    <span class="hint">修改后旧的分类链接会失效</span>
+                    <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
+                </label>
+                <label class="field"><span class="label">描述</span>
+                    <textarea th:field="*{description}" rows="3"></textarea>
+                </label>
+                <label class="field"><span class="label">排序</span>
+                    <input type="number" inputmode="numeric" th:field="*{sortOrder}">
+                    <span class="hint">数字越小越靠前</span>
+                </label>
+                <label class="check"><input type="checkbox" th:field="*{active}"> 在前台显示</label>
+                <div class="form-actions">
+                    <button type="submit" class="btn primary">保存</button>
+                    <a class="btn" th:href="@{/admin/categories}">取消</a>
+                </div>
+            </form>
+        </div>
+    </section>
 </main>
 </body>
 </html>

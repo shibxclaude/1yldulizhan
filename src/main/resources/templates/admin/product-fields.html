@@ -1,44 +1,52 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Shared product fields; must be included inside a form with th:object="${form}" -->
+<!--/* Shared product fields; must be included inside a form with th:object="${form}" */-->
 <th:block th:fragment="fields">
-    <label class="field">商品名称 *
-        <input th:field="*{name}" required>
+    <label class="field"><span class="label">商品名称<span class="req" aria-hidden="true">*</span></span>
+        <input th:field="*{name}" required th:attr="aria-invalid=${#fields.hasErrors('name')}">
         <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
     </label>
     <div class="field-row">
-        <label class="field">URL 别名（slug，留空自动生成）
-            <input th:field="*{slug}" placeholder="organic-cotton-tee">
+        <label class="field"><span class="label">URL 别名 <span class="opt">（slug）</span></span>
+            <input th:field="*{slug}" placeholder="organic-cotton-tee" class="mono" spellcheck="false" th:attr="aria-invalid=${#fields.hasErrors('slug')}">
+            <span class="hint">留空自动生成，用于商品链接 /p/别名</span>
             <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
         </label>
-        <label class="field">分类
+        <label class="field"><span class="label">分类</span>
             <select th:field="*{categoryId}">
                 <option value="">— 无 —</option>
                 <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
             </select>
         </label>
-        <label class="field">状态
+        <label class="field"><span class="label">状态</span>
             <select th:field="*{status}">
                 <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"></option>
             </select>
+            <span class="hint">只有“上架”的商品在前台可见</span>
         </label>
     </div>
-    <label class="field">简介（列表与 SEO 默认描述）
+    <label class="field"><span class="label">简介</span>
         <input th:field="*{summary}">
+        <span class="hint">显示在商品名下方，也是默认的 SEO 描述</span>
     </label>
-    <label class="field">详细描述（纯文本，保留换行）
+    <label class="field"><span class="label">详细描述</span>
         <textarea th:field="*{description}" rows="8"></textarea>
+        <span class="hint">纯文本，保留换行</span>
     </label>
-    <label class="check"><input type="checkbox" th:field="*{featured}"> 首页推荐</label>
-    <details>
+    <label class="check"><input type="checkbox" th:field="*{featured}"> 在首页推荐</label>
+    <details class="more">
         <summary>SEO 设置</summary>
-        <label class="field">SEO 标题
-            <input th:field="*{seoTitle}">
-        </label>
-        <label class="field">SEO 描述
-            <textarea th:field="*{seoDescription}" rows="2"></textarea>
-        </label>
+        <div class="form-grid">
+            <label class="field"><span class="label">SEO 标题</span>
+                <input th:field="*{seoTitle}">
+                <span class="hint">留空使用商品名称</span>
+            </label>
+            <label class="field"><span class="label">SEO 描述</span>
+                <textarea th:field="*{seoDescription}" rows="2"></textarea>
+                <span class="hint">留空使用简介</span>
+            </label>
+        </div>
     </details>
 </th:block>
 </body>

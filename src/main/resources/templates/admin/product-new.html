@@ -1,50 +1,62 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('新建商品')}"></head>
-<body class="admin">
+<body class="admin-shell">
 <aside th:replace="~{admin/fragments :: sidebar}"></aside>
 <main class="content narrow">
-    <p><a th:href="@{/admin/products}">← 商品列表</a></p>
-    <h1>新建商品</h1>
+    <a class="back" th:href="@{/admin/products}"><svg class="icon" aria-hidden="true"><use href="#a-back"/></svg>商品列表</a>
+    <div class="page-head"><div class="title"><h1>新建商品</h1></div></div>
     <div th:replace="~{admin/fragments :: flash}"></div>
 
-    <form th:action="@{/admin/products}" method="post" class="panel">
-        <th:block th:object="${form}">
-            <th:block th:replace="~{admin/product-fields :: fields}"></th:block>
-        </th:block>
-
-        <h2>首个 SKU</h2>
-        <p class="muted small">保存后可在编辑页继续添加更多规格（颜色、尺码等）和图片。</p>
-        <th:block th:object="${variant}">
-            <div class="field-row">
-                <label class="field">SKU *
-                    <input th:field="*{sku}" required>
-                    <span class="err" th:if="${#fields.hasErrors('sku')}" th:errors="*{sku}"></span>
-                </label>
-                <label class="field">规格名称
-                    <input th:field="*{title}" placeholder="Default">
-                </label>
+    <form th:action="@{/admin/products}" method="post" class="stack" data-dirty-guard>
+        <section class="panel">
+            <div class="panel-head"><h2>基本信息</h2></div>
+            <div class="panel-body form-grid">
+                <th:block th:object="${form}">
+                    <th:block th:replace="~{admin/product-fields :: fields}"></th:block>
+                </th:block>
             </div>
-            <div class="field-row">
-                <label class="field">售价 *
-                    <input type="number" step="0.01" min="0" th:field="*{price}" required>
-                    <span class="err" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></span>
-                </label>
-                <label class="field">划线原价
-                    <input type="number" step="0.01" min="0" th:field="*{compareAtPrice}">
-                </label>
-                <label class="field">库存 *
-                    <input type="number" min="0" th:field="*{stock}" required>
-                    <span class="err" th:if="${#fields.hasErrors('stock')}" th:errors="*{stock}"></span>
-                </label>
-                <label class="field">重量（克）
-                    <input type="number" min="0" th:field="*{weightGrams}">
-                </label>
-            </div>
-            <input type="hidden" name="active" value="true">
-        </th:block>
+        </section>
 
-        <button type="submit" class="btn">创建商品</button>
+        <section class="panel">
+            <div class="panel-head"><h2>首个 SKU</h2><span class="hint">保存后可在编辑页继续添加规格和图片</span></div>
+            <div class="panel-body form-grid">
+                <th:block th:object="${variant}">
+                    <div class="field-row">
+                        <label class="field"><span class="label">SKU<span class="req" aria-hidden="true">*</span></span>
+                            <input th:field="*{sku}" required class="mono" spellcheck="false" th:attr="aria-invalid=${#fields.hasErrors('sku')}">
+                            <span class="err" th:if="${#fields.hasErrors('sku')}" th:errors="*{sku}"></span>
+                        </label>
+                        <label class="field"><span class="label">规格名称</span>
+                            <input th:field="*{title}" placeholder="Default">
+                            <span class="hint">例如 Black / L；只有一个规格时可留空</span>
+                        </label>
+                    </div>
+                    <div class="field-row">
+                        <label class="field"><span class="label">售价<span class="req" aria-hidden="true">*</span></span>
+                            <input type="number" step="0.01" min="0" inputmode="decimal" th:field="*{price}" required th:attr="aria-invalid=${#fields.hasErrors('price')}">
+                            <span class="err" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></span>
+                        </label>
+                        <label class="field"><span class="label">划线原价 <span class="opt">（可选）</span></span>
+                            <input type="number" step="0.01" min="0" inputmode="decimal" th:field="*{compareAtPrice}">
+                        </label>
+                        <label class="field"><span class="label">库存<span class="req" aria-hidden="true">*</span></span>
+                            <input type="number" min="0" inputmode="numeric" th:field="*{stock}" required th:attr="aria-invalid=${#fields.hasErrors('stock')}">
+                            <span class="err" th:if="${#fields.hasErrors('stock')}" th:errors="*{stock}"></span>
+                        </label>
+                        <label class="field"><span class="label">重量（克）</span>
+                            <input type="number" min="0" inputmode="numeric" th:field="*{weightGrams}">
+                        </label>
+                    </div>
+                    <input type="hidden" name="active" value="true">
+                </th:block>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="btn primary" data-busy="创建中…">创建商品</button>
+            <a class="btn" th:href="@{/admin/products}">取消</a>
+        </div>
     </form>
 </main>
 </body>

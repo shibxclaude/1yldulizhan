@@ -1,0 +1,33 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/**/*.html"
+        ],
+        "createdAt": "2026-12-09T08:16:18.731Z",
+        "reason": "Agent: Thymeleaf pages pull <head> and the stylesheet link in via th:replace, so the static scan renders them unstyled (default black, 16px everywhere); CSS is scanned separately and clean"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/**/*.html"
+        ],
+        "createdAt": "2026-12-09T08:16:18.738Z",
+        "reason": "Agent: Thymeleaf pages pull <head> and the stylesheet link in via th:replace, so the static scan renders them unstyled (default black, 16px everywhere); CSS is scanned separately and clean"
+      }
+    ]
+  }
+}

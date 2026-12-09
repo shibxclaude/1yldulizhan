@@ -1,51 +1,61 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('分类')}"></head>
-<body class="admin">
+<body class="admin-shell">
 <aside th:replace="~{admin/fragments :: sidebar}"></aside>
 <main class="content">
-    <h1>分类</h1>
+    <div class="page-head"><div class="title"><h1>分类</h1></div></div>
     <div th:replace="~{admin/fragments :: flash}"></div>
 
-    <div class="two-col">
-        <table class="panel">
-            <thead><tr><th>名称</th><th>slug</th><th>排序</th><th>状态</th><th></th></tr></thead>
-            <tbody>
-            <tr th:each="c : ${categories}">
-                <td><a th:href="@{/admin/categories/{id}(id=${c.id})}" th:text="${c.name}"></a></td>
-                <td class="muted" th:text="${c.slug}"></td>
-                <td th:text="${c.sortOrder}"></td>
-                <td th:text="${c.active ? '显示' : '隐藏'}"></td>
-                <td>
-                    <form method="post" th:action="@{/admin/categories/{id}/delete(id=${c.id})}"
-                          onsubmit="return confirm('删除该分类？')">
-                        <button type="submit" class="linklike danger">删除</button>
-                    </form>
-                </td>
-            </tr>
-            <tr th:if="${categories.isEmpty()}"><td colspan="5" class="muted">还没有分类</td></tr>
-            </tbody>
-        </table>
+    <div class="layout-2">
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="data">
+                    <thead><tr><th scope="col">名称</th><th scope="col">slug</th><th scope="col" class="r">排序</th><th scope="col">前台</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${categories}">
+                        <td><a class="row-link" th:href="@{/admin/categories/{id}(id=${c.id})}" th:text="${c.name}"></a></td>
+                        <td class="mono muted" th:text="${c.slug}"></td>
+                        <td class="r" th:text="${c.sortOrder}"></td>
+                        <td><span class="badge" th:classappend="${c.active} ? 'u-on' : 'u-off'" th:text="${c.active ? '显示' : '隐藏'}"></span></td>
+                        <td class="r">
+                            <form method="post" th:action="@{/admin/categories/{id}/delete(id=${c.id})}"
+                                  th:attr="data-confirm='删除分类“' + ${c.name} + '”？'">
+                                <button type="submit" class="link-btn danger">删除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${categories.isEmpty()}"><td colspan="5" class="empty-cell">还没有分类。在右侧新建第一个分类。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-        <form class="panel" method="post" th:action="@{/admin/categories}" th:object="${form}">
-            <h2>新建分类</h2>
-            <label class="field">名称 *
-                <input th:field="*{name}" required>
-                <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
-            </label>
-            <label class="field">slug（留空自动生成）
-                <input th:field="*{slug}">
-                <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
-            </label>
-            <label class="field">描述
-                <textarea th:field="*{description}" rows="2"></textarea>
-            </label>
-            <label class="field">排序
-                <input type="number" th:field="*{sortOrder}">
-            </label>
-            <label class="check"><input type="checkbox" th:field="*{active}"> 前台显示</label>
-            <button type="submit" class="btn">创建</button>
-        </form>
+        <section class="panel aside-first" aria-labelledby="new-cat">
+            <div class="panel-head"><h2 id="new-cat">新建分类</h2></div>
+            <div class="panel-body">
+                <form method="post" th:action="@{/admin/categories}" th:object="${form}" class="form-grid">
+                    <label class="field"><span class="label">名称<span class="req" aria-hidden="true">*</span></span>
+                        <input th:field="*{name}" required th:attr="aria-invalid=${#fields.hasErrors('name')}">
+                        <span class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+                    </label>
+                    <label class="field"><span class="label">slug</span>
+                        <input th:field="*{slug}" class="mono" spellcheck="false" th:attr="aria-invalid=${#fields.hasErrors('slug')}">
+                        <span class="hint">留空自动生成，用于分类链接 /c/slug</span>
+                        <span class="err" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}"></span>
+                    </label>
+                    <label class="field"><span class="label">描述</span>
+                        <textarea th:field="*{description}" rows="2"></textarea>
+                    </label>
+                    <label class="field"><span class="label">排序</span>
+                        <input type="number" inputmode="numeric" th:field="*{sortOrder}">
+                        <span class="hint">数字越小越靠前</span>
+                    </label>
+                    <label class="check"><input type="checkbox" th:field="*{active}"> 在前台显示</label>
+                    <div class="form-actions"><button type="submit" class="btn primary">创建分类</button></div>
+                </form>
+            </div>
+        </section>
     </div>
 </main>
 </body>
