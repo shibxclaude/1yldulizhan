@@ -14,6 +14,7 @@ import java.util.Base64;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,11 +92,9 @@ public class OrderService {
         order.setCustomerNote(trimToNull(form.getNote()));
         order.setExpiresAt(now.plus(paymentTimeout));
         order.setStockReserved(true);
+        order.setCheckoutToken(StringUtils.hasText(form.getCheckoutToken()) ? form.getCheckoutToken() : null);
 
         for (CartLine line : view.lines()) {
-            if (variants.decreaseStock(line.variantId(), line.quantity()) == 0) {
-                throw new BusinessException("Sorry, \"" + line.displayName() + "\" just sold out or has less stock than requested.");
-            }
             order.addItem(new OrderItem(line.productId(), line.variantId(), line.sku(), line.productName(),
                     line.variantTitle(), line.imageUrl(), line.unitPrice(), line.quantity()));
         }
@@ -103,9 +102,22 @@ public class OrderService {
         order.setShippingFee(view.shipping());
         order.setDiscount(BigDecimal.ZERO.setScale(2));
         order.setTotal(view.total());
-        ShopOrder saved = orders.save(order);
+        // Insert first: a duplicate submit of the same checkout page waits on the unique checkout_token index
+        // here and then fails with DataIntegrityViolationException, before it touches any stock.
+        ShopOrder saved = orders.saveAndFlush(order);
+        for (CartLine line : view.lines()) {
+            if (variants.decreaseStock(line.variantId(), line.quantity()) == 0) {
+                throw new BusinessException("Sorry, \"" + line.displayName() + "\" just sold out or has less stock than requested.");
+            }
+        }
         log.info("Order {} placed: {} {} ({} items)", saved.getOrderNo(), saved.getTotal(), saved.getCurrency(), saved.getItemCount());
         return saved;
+    }
+
+    /** The order placed by a given checkout page, if any. */
+    @Transactional(readOnly = true)
+    public Optional<ShopOrder> findByCheckoutToken(String checkoutToken) {
+        return StringUtils.hasText(checkoutToken) ? orders.findByCheckoutToken(checkoutToken) : Optional.empty();
     }
 
     @Transactional(readOnly = true)

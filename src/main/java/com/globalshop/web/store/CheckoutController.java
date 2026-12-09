@@ -1,5 +1,8 @@
 package com.globalshop.web.store;
 
+import java.util.Optional;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -66,33 +69,31 @@ public class CheckoutController {
             return render(cartService.view(cart), model);
         }
         String token = form.getCheckoutToken();
+        if (!checkoutTokens.wasIssued(token)) {
+            ra.addFlashAttribute("error", "Your checkout page expired. Please review your order and place it again.");
+            return "redirect:/checkout";
+        }
+        // One order per checkout page. A resubmit after the first one finished finds the order here; a resubmit
+        // racing the first one waits on the unique checkout_token index inside placeOrder, fails, and lands here
+        // too. Either way the shopper is sent to the order that was placed.
+        Optional<ShopOrder> already = orderService.findByCheckoutToken(token);
+        if (already.isPresent()) {
+            cart.clear();
+            return startPayment(already.get().getOrderNo(), already.get().getAccessToken(), ra);
+        }
         ShopOrder order;
-        // One order per checkout page: a second submit of the same page (double click, back button, another
-        // tab racing this one) waits here, then finds the order the first submit placed.
-        if (!checkoutTokens.lock()) {
-            ra.addFlashAttribute("error", "We're still placing your previous order. Please check your email or try again.");
+        try {
+            order = orderService.placeOrder(cart, form, user == null ? null : user.getId());
+        } catch (DataIntegrityViolationException e) {
+            ShopOrder first = orderService.findByCheckoutToken(token).orElseThrow(() -> e);
+            // This request's copy of the session still holds the cart; empty it so it isn't written back.
+            cart.clear();
+            return startPayment(first.getOrderNo(), first.getAccessToken(), ra);
+        } catch (BusinessException e) {
+            ra.addFlashAttribute("error", e.getMessage());
             return "redirect:/cart";
         }
-        try {
-            CheckoutTokens.PlacedOrder already = checkoutTokens.placedWith(token);
-            if (already != null) {
-                return startPayment(already.orderNo(), already.accessToken(), ra);
-            }
-            if (!checkoutTokens.isOpen(token)) {
-                ra.addFlashAttribute("error", "Your checkout page expired. Please review your order and place it again.");
-                return "redirect:/checkout";
-            }
-            try {
-                order = orderService.placeOrder(cart, form, user == null ? null : user.getId());
-            } catch (BusinessException e) {
-                ra.addFlashAttribute("error", e.getMessage());
-                return "redirect:/cart";
-            }
-            checkoutTokens.markPlaced(token, order.getOrderNo(), order.getAccessToken());
-            cart.clear();
-        } finally {
-            checkoutTokens.unlock();
-        }
+        cart.clear();
         return startPayment(order.getOrderNo(), order.getAccessToken(), ra);
     }
 

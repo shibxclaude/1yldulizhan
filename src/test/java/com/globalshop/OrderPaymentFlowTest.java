@@ -19,10 +19,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.globalshop.cart.Cart;
+
+import jakarta.servlet.http.Cookie;
 import com.globalshop.common.BusinessException;
 import com.globalshop.common.Money;
 import com.globalshop.order.CheckoutForm;
@@ -162,15 +163,17 @@ class OrderPaymentFlowTest extends PostgresIntegrationTest {
 
     @Test
     void doubleSubmittedCheckoutPlacesOneOrder() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        mvc.perform(post("/cart/add").session(session).with(csrf())
-                .param("variantId", String.valueOf(variantId)).param("quantity", "1"));
-        var page = mvc.perform(get("/checkout").session(session)).andReturn();
+        // Sessions live in PostgreSQL (Spring Session JDBC): carry the SESSION cookie like a browser does.
+        Cookie session = mvc.perform(post("/cart/add").with(csrf())
+                .param("variantId", String.valueOf(variantId)).param("quantity", "1"))
+                .andReturn().getResponse().getCookie("SESSION");
+        assertThat(session).isNotNull();
+        var page = mvc.perform(get("/checkout").cookie(session)).andReturn();
         String token = ((CheckoutForm) page.getModelAndView().getModel().get("form")).getCheckoutToken();
         assertThat(token).isNotBlank();
         long ordersBefore = orders.count();
 
-        List<String> redirects = runConcurrently(3, () -> mvc.perform(post("/checkout").session(session).with(csrf())
+        List<String> redirects = runConcurrently(3, () -> mvc.perform(post("/checkout").cookie(session).with(csrf())
                         .param("checkoutToken", token)
                         .param("email", "double@example.com").param("fullName", "Double Click")
                         .param("line1", "1 Main St").param("city", "Austin")
@@ -183,8 +186,12 @@ class OrderPaymentFlowTest extends PostgresIntegrationTest {
         assertThat(redirects).allMatch(url -> url != null && url.contains("/payment/mock/"));
         assertThat(redirects.stream().distinct()).hasSize(1);
 
+        // No request wrote its stale copy of the cart back into the session.
+        mvc.perform(get("/cart").cookie(session)).andExpect(result ->
+                assertThat(((com.globalshop.cart.CartView) result.getModelAndView().getModel().get("cart")).isEmpty()).isTrue());
+
         // A stale page (token never issued) can't place an order either.
-        String stale = mvc.perform(post("/checkout").session(session).with(csrf())
+        String stale = mvc.perform(post("/checkout").cookie(session).with(csrf())
                         .param("checkoutToken", "not-issued")
                         .param("email", "double@example.com").param("fullName", "Double Click")
                         .param("line1", "1 Main St").param("city", "Austin")

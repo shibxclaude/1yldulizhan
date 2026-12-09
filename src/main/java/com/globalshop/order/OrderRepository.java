@@ -19,6 +19,8 @@ public interface OrderRepository extends JpaRepository<ShopOrder, Long>, JpaSpec
 
     Optional<ShopOrder> findByOrderNo(String orderNo);
 
+    Optional<ShopOrder> findByCheckoutToken(String checkoutToken);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from ShopOrder o where o.id = :id")
     Optional<ShopOrder> findForUpdateById(Long id);

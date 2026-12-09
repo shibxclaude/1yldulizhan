@@ -48,13 +48,14 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 - `user`：用户、登录（`ShopUserPrincipal`）、注册
 - `catalog`：分类、商品、SKU（`ProductVariant`）、图片；`CatalogService` 是前台只读查询，`ProductAdminService` 是后台写操作
 - `cart`：Session 购物车（只存 variantId → 数量），`CartService` 每次按数据库实时计价
+- Session 用 Spring Session JDBC 存在 PostgreSQL（`spring_session` 表，cookie 名 `SESSION`）：重启不丢、可多节点。放进 session 的对象必须 `Serializable`。每个请求拿到的是自己反序列化的副本，同一浏览器的并发请求最后写入者胜出，不要在 session 对象上用锁做并发控制（要防重就靠数据库约束）。前台页头的购物车数量不会主动创建 session（`StoreModelAdvice.cartCount`）
 - `order`：订单、下单、状态流转、`OrderExpiryJob`（每分钟取消超时未付订单）
 - `payment`：`PaymentGateway` 抽象，Stripe / Mock 两个实现，webhook 签名校验与处理
 - `web/store` 前台控制器，`web/admin` 后台控制器，`web/payment` webhook 和 mock 支付页
 
 模板：`templates/store`（英文）、`templates/admin`（中文）、`templates/payment`。样式：`static/css/store.css`、`static/css/admin.css`。
 脚本：`static/js/app.js`（前后台共用的渐进增强：图库、数量加减、防重复提交、`data-confirm`、未保存提醒）；页面不开 JS 也必须能用。字体自托管在 `static/fonts/`（Archivo、Courier Prime）。
-数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）、`V3__order_stock_reserved.sql`（订单是否占着库存）。
+数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）、`V3__order_stock_reserved.sql`（订单是否占着库存）、`V4__spring_session.sql`（session 表）、`V5__order_checkout_token.sql`（结账防重）。
 
 ## 前端设计
 
@@ -84,7 +85,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 - 改订单状态前必须先用 `findForUpdateById` / `findForUpdateByOrderNo` 锁住订单行。
 - 支付结果只认 webhook / 网关回调。webhook 先 `registerEvent` 做幂等，并且和业务变更在同一个事务里。
 - 处理支付回调时先锁订单行，再从数据库重新读 `Payment`（`PaymentService.fresh`）。open-in-view 下同一请求里先读过的实体是旧的，锁之前读到的状态不能用来判断是否已处理。
-- 结账表单带一次性 `checkoutToken`（`CheckoutTokens`，session 级），同一页面重复提交只会下一单，后续提交跳到第一单的支付页。
+- 结账表单带一次性 `checkoutToken`（`CheckoutTokens` 记录本 session 发过哪些），下单时存进 `orders.checkout_token`（唯一索引）。`placeOrder` 先插订单行再扣库存，重复提交在唯一索引上失败、不碰库存，然后跳到第一单的支付页。
 - 回调的金额和币种必须与 `Payment` 记录一致，才能置为已支付。
 - 订单明细是快照（名称、SKU、单价），不要改成关联商品的实时数据。
 - 游客订单链接靠 `accessToken`，比较时用 `OrderService.tokenMatches`（常量时间）。

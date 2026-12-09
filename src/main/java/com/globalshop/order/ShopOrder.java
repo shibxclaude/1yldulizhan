@@ -86,6 +86,10 @@ public class ShopOrder extends BaseEntity {
     @Column(name = "cancel_reason")
     private String cancelReason;
 
+    /** One-time token of the checkout page that placed this order (unique; blocks duplicate submits). */
+    @Column(name = "checkout_token", unique = true, length = 64)
+    private String checkoutToken;
+
     /** True while units deducted for this order are still in the warehouse (not shipped, cancelled or refunded). */
     @Column(name = "stock_reserved", nullable = false)
     private boolean stockReserved;
@@ -281,6 +285,14 @@ public class ShopOrder extends BaseEntity {
 
     public void setCancelReason(String cancelReason) {
         this.cancelReason = cancelReason;
+    }
+
+    public String getCheckoutToken() {
+        return checkoutToken;
+    }
+
+    public void setCheckoutToken(String checkoutToken) {
+        this.checkoutToken = checkoutToken;
     }
 
     public boolean isStockReserved() {

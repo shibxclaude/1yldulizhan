@@ -23,6 +23,10 @@ spring:
       max-request-size: 50MB
   thymeleaf:
     cache: ${THYMELEAF_CACHE:true}
+  session:
+    jdbc:
+      # Tables come from Flyway (V4__spring_session.sql)
+      initialize-schema: never
 
 server:
   port: ${PORT:8080}
