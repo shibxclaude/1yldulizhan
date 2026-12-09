@@ -3,22 +3,18 @@
 跨境 B2C 独立站单体应用：前台商城（英文，面向海外顾客）+ 管理后台（中文，`/admin`）。
 Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Flyway · Thymeleaf SSR · Spring Security · Stripe Checkout
 
-## 当前状态（重要）
+## 当前状态
 
-代码写在一个访问不了 Maven 仓库、只有 JDK 21 的沙箱里，**整个工程还没有完整编译、启动过**。
-只有 `Money`、`Slugs`、`Countries`、`StripeSignatureVerifier` 单独编译并验证过。
+2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-首次编译最可能出问题的地方（按 Spring Boot 4 的写法写的，但没在真实依赖下验证）：
+- `mvn -B -q compile` 通过，`mvn -B test` 13 个用例全过
+- `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
+- 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 
-- `pom.xml` 的 parent 版本 `4.2.0`：以 Maven Central 上实际存在的 4.2.x 为准
-- Boot 4 拆分后的 starter 名：`spring-boot-starter-webmvc`、`spring-boot-starter-flyway`
-- Jackson 3：`tools.jackson.databind.ObjectMapper` / `JsonNode`，以及 `asString()`（在 `StripePaymentGateway`、`StripeWebhookHandler`、`StripeWebhookController` 里）
-- `@ConditionalOnProperty` 的包路径 `org.springframework.boot.autoconfigure.condition`
-- Hibernate `ddl-auto: validate` 和 `V1__init.sql` 的列类型是否对得上
-- Thymeleaf：`admin/product-new.html` 在非 form 元素上用 `th:object`，再引入带 `th:field` 的片段
-- Dockerfile 基础镜像 `maven:3.9-eclipse-temurin-25`、`eclipse-temurin:25-jre`
+还没验证过：
 
-第一次接手请运行 `/bringup`。跑通后把这一节改成实际状态。
+- `docker compose up -d --build` 构建 app 镜像（Dockerfile 的 `maven:3.9-eclipse-temurin-25`、`eclipse-temurin:25-jre`）
+- `PAYMENT_PROVIDER=stripe` 真实走一遍 Stripe Checkout 和 webhook
 
 ## 环境与命令
 
@@ -26,12 +22,18 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 ```bash
 cp .env.example .env              # 填 ADMIN_PASSWORD（≥10 位，不加引号）；应用启动时自动读取 ./.env
-docker compose up -d db           # PostgreSQL 19：localhost:5432，库/用户/密码都是 shop
+docker compose up -d db           # PostgreSQL 19：localhost:5432，库/用户/密码都是 shop（compose 文件要求 ADMIN_PASSWORD，没有 .env 时先 export）
 mvn spring-boot:run               # http://localhost:8080 ，后台 /admin
 mvn -B -q compile                 # 只编译
 mvn -B test                       # 单元测试
 docker compose up -d --build      # 整套容器化（app + db）
 docker compose exec db psql -U shop -d shop
+```
+
+改页面时不用重启：模板和静态文件直接从源码目录读取、关缓存。
+
+```bash
+THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.thymeleaf.prefix=file:src/main/resources/templates/ --spring.web.resources.static-locations=file:src/main/resources/static/ --spring.web.resources.cache.period=0"
 ```
 
 默认 `PAYMENT_PROVIDER=mock`：下单后跳到 `/payment/mock/{sessionId}`，点按钮就模拟支付成功。
@@ -51,7 +53,16 @@ docker compose exec db psql -U shop -d shop
 - `web/store` 前台控制器，`web/admin` 后台控制器，`web/payment` webhook 和 mock 支付页
 
 模板：`templates/store`（英文）、`templates/admin`（中文）、`templates/payment`。样式：`static/css/store.css`、`static/css/admin.css`。
+脚本：`static/js/app.js`（前后台共用的渐进增强：图库、数量加减、防重复提交、`data-confirm`、未保存提醒）；页面不开 JS 也必须能用。字体自托管在 `static/fonts/`（Archivo、Courier Prime）。
 数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）。
+
+## 前端设计
+
+- 设计规范在 `DESIGN.md`（精简版，完整版在 `.impeccable/design-full.md`），产品定位在 `PRODUCT.md`，前后台各自的设计方向在 `.impeccable/surfaces/`。改界面前先读这些。
+- 前台“标本档案馆”：冷灰绿卡纸底、深色钢板页头/页脚、靛蓝 `#2a3a9e` 是唯一的操作色；价格、编号、SKU 等数据用 Courier Prime，其余用 Archivo。后台克制的中文操作界面，用系统中文字体，不用前台的胶带、印章等装饰。
+- 颜色、字号、圆角、间距都用 CSS 里的变量（`--color-*`、`--text-*` / `--fs-*`、`--radius-*`、`--space-*`），新值要先加进 `DESIGN.md` 再用。
+- 改完页面在 390 / 768 / 1440 三个宽度看一遍，后台再看 1024。
+- 项目装了 Impeccable 设计检测 hook（`.impeccable/config.json`），编辑模板/CSS 后会自动提示问题；`config.local.json` 是个人配置，不提交。
 
 ## 订单与支付流程
 
@@ -79,12 +90,13 @@ docker compose exec db psql -U shop -d shop
 - 构造器注入，不用 Lombok。
 - 给用户看的业务错误抛 `BusinessException`（消息会直接显示），找不到资源抛 `NotFoundException`。前台文案用英文，后台用中文。
 - Thymeleaf：循环里引用片段要写成 `<th:block th:each="..."><a th:replace="..."></a></th:block>`。不要把 `th:each` 和 `th:replace` 放在同一个元素上，`th:replace` 优先级更高，循环会失效。
+- Thymeleaf 不允许在 `th:attr` 等属性里直接调 bean（`${@fmt...}`），会报 "Instantiation of new objects and access to static classes or parameters is forbidden"；先在外层用 `th:with` 算好再引用。
 - POST 表单都走 Spring Security 的 CSRF（带 `th:action` 的表单 Thymeleaf 会自动加 `_csrf`），只有 `/payment/webhook/**` 豁免。
 - 改完代码至少跑 `mvn -B -q compile` 和 `mvn -B test`；动了页面或下单/支付流程，再跑 `/smoke`。
 
 ## 待办（按优先级）
 
-1. 首次编译并跑通（`/bringup`）
+1. 验证 Docker 镜像构建和 Stripe 真实支付流程（见“当前状态”）
 2. Testcontainers 集成测试：下单扣库存、超时取消返库存、webhook 幂等和金额校验、并发下单不超卖
 3. 订单邮件（下单确认、发货通知）
 4. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
