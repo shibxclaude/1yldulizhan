@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-09 为 22 个，含集成测试）
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-09 为 28 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
@@ -22,10 +22,10 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 ```bash
 cp .env.example .env              # 填 ADMIN_PASSWORD（≥10 位，不加引号）；应用启动时自动读取 ./.env
-docker compose up -d db           # PostgreSQL 19：localhost:5432，库/用户/密码都是 shop（compose 文件要求 ADMIN_PASSWORD，没有 .env 时先 export）
+docker compose up -d db           # PostgreSQL 19：只监听本机 127.0.0.1:5432，库/用户/密码默认都是 shop，生产用 DB_PASSWORD 换掉（compose 文件要求 ADMIN_PASSWORD，没有 .env 时先 export）
 mvn spring-boot:run               # http://localhost:8080 ，后台 /admin
 mvn -B -q compile                 # 只编译
-mvn -B test                       # 单元测试 + Testcontainers 集成测试（OrderPaymentFlowTest 起一个 postgres:19 容器；没有 Docker 时自动跳过）
+mvn -B test                       # 单元测试 + Testcontainers 集成测试（继承 `PostgresIntegrationTest`，共用一个 postgres:19 容器；没有 Docker 时自动跳过）
 docker compose up -d --build      # 整套容器化（app + db）；构建上下文只含 pom.xml 和 src/（见 .dockerignore）
 docker compose exec db psql -U shop -d shop
 ```
@@ -43,7 +43,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 
 `com.globalshop`：
 
-- `config`：Security、`/uploads` 静态资源、`ShopProperties`（`shop.*` 配置及启动校验）、管理员初始化；`AccountRevalidationFilter` 每个请求核对账号，被禁用、删除或改了角色的会话立即登出
+- `config`：Security、`/uploads` 静态资源、`ShopProperties`（`shop.*` 配置及启动校验）、管理员初始化；`AccountRevalidationFilter` 每个请求核对账号，被禁用、删除或改了角色的会话立即登出；`LoginThrottleFilter` + `user/LoginAttempts` 限制登录试密码：同一邮箱 15 分钟内输错 10 次、同一 IP 输错 20 次后暂时拒绝登录（内存计数，单节点有效；IP 取自 X-Forwarded-For，反向代理必须覆盖这个头）
 - `common`：`BaseEntity`、`Money`（金额 ↔ 最小货币单位）、`Slugs`、`Formats`（模板里的 `@fmt`）、`Countries`、异常
 - `user`：用户、登录（`ShopUserPrincipal`）、注册
 - `catalog`：分类、商品、SKU（`ProductVariant`）、图片；`CatalogService` 是前台只读查询，`ProductAdminService` 是后台写操作

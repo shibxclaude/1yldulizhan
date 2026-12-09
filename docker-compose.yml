@@ -6,7 +6,9 @@ services:
       POSTGRES_USER: shop
       POSTGRES_PASSWORD: ${DB_PASSWORD:-shop}
     ports:
-      - "5432:5432"
+      # Only reachable from this machine (for mvn spring-boot:run / psql); the app container uses the
+      # compose network. Never publish the database on all interfaces.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:

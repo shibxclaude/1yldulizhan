@@ -5,18 +5,27 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 
+import com.globalshop.user.LoginAttempts;
 import com.globalshop.user.UserRepository;
 
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, LoginAttempts loginAttempts)
+            throws Exception {
         http
                 .addFilterAfter(new AccountRevalidationFilter(users), SecurityContextHolderFilter.class)
+                .addFilterBefore(new LoginThrottleFilter(loginAttempts), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/account/**").authenticated()
@@ -25,8 +34,8 @@ public class SecurityConfig {
                         .anyRequest().permitAll())
                 .formLogin(form -> form
                         .loginPage("/login")
-                        .defaultSuccessUrl("/", false)
-                        .failureUrl("/login?error")
+                        .successHandler(loginSuccess(loginAttempts))
+                        .failureHandler(loginFailure(loginAttempts))
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -38,6 +47,27 @@ public class SecurityConfig {
                         .referrerPolicy(ref -> ref.policy(
                                 org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)));
         return http.build();
+    }
+
+    /** Same behaviour as defaultSuccessUrl("/", false), plus clearing the account's failure counter. */
+    private static AuthenticationSuccessHandler loginSuccess(LoginAttempts attempts) {
+        var delegate = new SavedRequestAwareAuthenticationSuccessHandler();
+        delegate.setDefaultTargetUrl("/");
+        return (request, response, authentication) -> {
+            attempts.recordSuccess(authentication.getName());
+            delegate.onAuthenticationSuccess(request, response, authentication);
+        };
+    }
+
+    /** Same behaviour as failureUrl("/login?error"), plus counting wrong passwords (unknown emails included). */
+    private static AuthenticationFailureHandler loginFailure(LoginAttempts attempts) {
+        var delegate = new SimpleUrlAuthenticationFailureHandler("/login?error");
+        return (request, response, exception) -> {
+            if (exception instanceof BadCredentialsException) {
+                attempts.recordFailure(request.getParameter("username"), request.getRemoteAddr());
+            }
+            delegate.onAuthenticationFailure(request, response, exception);
+        };
     }
 
     @Bean

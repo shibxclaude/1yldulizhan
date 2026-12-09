@@ -18,15 +18,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.globalshop.cart.Cart;
 import com.globalshop.common.BusinessException;
@@ -43,18 +37,7 @@ import com.globalshop.payment.PaymentService;
  * Order / payment state machine against a real PostgreSQL. Uses the demo catalog from V2:
  * variant TEE-WHT-M is changed only by this class.
  */
-@SpringBootTest(properties = {
-        "shop.payment.provider=mock",
-        "shop.admin.password=",
-        "shop.base-url=http://localhost"
-})
-@AutoConfigureMockMvc
-@Testcontainers(disabledWithoutDocker = true)
-class OrderPaymentFlowTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19");
+class OrderPaymentFlowTest extends PostgresIntegrationTest {
 
     private static final String SKU = "TEE-WHT-M";
 
