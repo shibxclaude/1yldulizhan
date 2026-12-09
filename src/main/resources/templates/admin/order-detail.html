@@ -11,7 +11,7 @@
                 <h1 class="mono id-title" th:text="${order.orderNo}"></h1>
                 <span class="badge lg" th:classappend="'s-' + ${order.status}" th:text="${order.status.label}"></span>
             </div>
-            <p class="sub" th:text="'下单于 ' + ${@fmt.dt(order.createdAt)} + ' · ' + ${order.email}"></p>
+            <p class="sub" th:text="'下单于 ' + ${@fmt.adminDt(order.createdAt)} + ' · ' + ${order.email}"></p>
         </div>
     </div>
     <div th:replace="~{admin/fragments :: flash}"></div>
@@ -45,17 +45,20 @@
                 <div class="panel-head"><h2 id="pay-title">支付记录</h2></div>
                 <div class="table-wrap">
                     <table class="data">
-                        <thead><tr><th scope="col">时间（UTC）</th><th scope="col">通道</th><th scope="col">会话 / 支付 ID</th><th scope="col">状态</th><th scope="col" class="money">金额</th></tr></thead>
+                        <thead><tr><th scope="col" th:text="|时间（${shopZone}）|">时间</th><th scope="col">通道</th><th scope="col">会话 / 支付 ID</th><th scope="col">状态</th><th scope="col" class="money">金额</th></tr></thead>
                         <tbody>
                         <tr th:each="p : ${payments}">
-                            <td class="nowrap muted" th:text="${@fmt.dt(p.createdAt)}"></td>
+                            <td class="nowrap muted" th:text="${@fmt.adminDt(p.createdAt)}"></td>
                             <td th:text="${p.provider}"></td>
                             <td>
                                 <div class="mono" th:text="${p.providerSessionId}"></div>
                                 <div class="mono muted" th:if="${p.providerPaymentId}" th:text="${p.providerPaymentId}"></div>
                             </td>
                             <td><span class="badge plain" th:text="${p.status.label}"></span></td>
-                            <td class="money" th:text="${@fmt.money(p.amount, p.currency)}"></td>
+                            <td class="money">
+                                <div th:text="${@fmt.money(p.amount, p.currency)}"></div>
+                                <div class="muted" th:if="${p.refundedAmount.signum() > 0}" th:text="'已退 ' + ${@fmt.money(p.refundedAmount, p.currency)}"></div>
+                            </td>
                         </tr>
                         <tr th:if="${payments.isEmpty()}"><td colspan="5" class="empty-cell">顾客还没有发起支付</td></tr>
                         </tbody>
@@ -64,16 +67,16 @@
             </section>
 
             <section class="panel" aria-labelledby="tl-title">
-                <div class="panel-head"><h2 id="tl-title">时间线（UTC）</h2></div>
+                <div class="panel-head"><h2 id="tl-title" th:text="|时间线（${shopZone}）|">时间线</h2></div>
                 <div class="panel-body">
                     <ul class="timeline">
-                        <li><span class="label">下单</span><span class="when" th:text="${@fmt.dt(order.createdAt)}"></span></li>
-                        <li th:if="${order.status.name() == 'PENDING_PAYMENT'}" class="now"><span class="label">支付截止</span><span class="when" th:text="${@fmt.dt(order.expiresAt)}"></span></li>
-                        <li th:if="${order.paidAt}"><span class="label">支付</span><span class="when" th:text="${@fmt.dt(order.paidAt)}"></span></li>
-                        <li th:if="${order.shippedAt}"><span class="label">发货</span><span class="when" th:text="${@fmt.dt(order.shippedAt)}"></span></li>
-                        <li th:if="${order.completedAt}"><span class="label">完成</span><span class="when" th:text="${@fmt.dt(order.completedAt)}"></span></li>
+                        <li><span class="label">下单</span><span class="when" th:text="${@fmt.adminDt(order.createdAt)}"></span></li>
+                        <li th:if="${order.status.name() == 'PENDING_PAYMENT'}" class="now"><span class="label">支付截止</span><span class="when" th:text="${@fmt.adminDt(order.expiresAt)}"></span></li>
+                        <li th:if="${order.paidAt}"><span class="label">支付</span><span class="when" th:text="${@fmt.adminDt(order.paidAt)}"></span></li>
+                        <li th:if="${order.shippedAt}"><span class="label">发货</span><span class="when" th:text="${@fmt.adminDt(order.shippedAt)}"></span></li>
+                        <li th:if="${order.completedAt}"><span class="label">完成</span><span class="when" th:text="${@fmt.adminDt(order.completedAt)}"></span></li>
                         <li th:if="${order.cancelledAt}" class="bad"><span class="label">取消</span>
-                            <span class="when"><span th:text="${@fmt.dt(order.cancelledAt)}"></span><span th:if="${order.cancelReason}" th:text="' · ' + ${order.cancelReason}"></span></span></li>
+                            <span class="when"><span th:text="${@fmt.adminDt(order.cancelledAt)}"></span><span th:if="${order.cancelReason}" th:text="' · ' + ${order.cancelReason}"></span></span></li>
                     </ul>
                 </div>
             </section>
@@ -127,13 +130,13 @@
                 </div>
             </section>
 
-            <section class="panel danger-zone" th:if="${order.status.refundable}" th:with="refundAmt=${@fmt.money(order.total, order.currency)}" aria-labelledby="refund-title">
+            <section class="panel danger-zone" th:if="${order.status.refundable}" th:with="refundAmt=${@fmt.money(refundRemaining, order.currency)}, partly=${alreadyRefunded.signum() > 0}" aria-labelledby="refund-title">
                 <div class="panel-head"><h2 id="refund-title">退款</h2></div>
                 <div class="panel-body">
-                    <p class="small muted">通过支付通道原路全额退回 <strong th:text="${refundAmt}"></strong>。库存仍为这个订单锁定的会自动返还。此操作不可撤销。</p>
+                    <p class="small muted"><th:block th:text="${partly} ? '支付通道里已部分退款，这里会原路退回剩余的 ' : '通过支付通道原路全额退回 '"></th:block><strong th:text="${refundAmt}"></strong>，订单转为已退款。库存仍为这个订单锁定的会自动返还。此操作不可撤销。</p>
                     <form method="post" th:action="@{/admin/orders/{id}/refund(id=${order.id})}"
-                          th:attr="data-confirm='确认向顾客全额退款 ' + ${refundAmt} + '？此操作不可撤销。'">
-                        <button type="submit" class="btn danger block" data-busy="退款处理中…">全额退款</button>
+                          th:attr="data-confirm=${partly} ? '确认向顾客退回剩余的 ' + ${refundAmt} + '？此操作不可撤销。' : '确认向顾客全额退款 ' + ${refundAmt} + '？此操作不可撤销。'">
+                        <button type="submit" class="btn danger block" data-busy="退款处理中…" th:text="${partly} ? '退回剩余款项' : '全额退款'">全额退款</button>
                     </form>
                 </div>
             </section>

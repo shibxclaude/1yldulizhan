@@ -10,7 +10,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.globalshop.cart.Cart;
 import com.globalshop.cart.CartService;
+import com.globalshop.config.SessionLifetime;
 import com.globalshop.common.BusinessException;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 @RequestMapping("/cart")
@@ -34,9 +37,10 @@ public class CartController {
     public String add(@RequestParam Long variantId,
                       @RequestParam(defaultValue = "1") int quantity,
                       @RequestParam(required = false) String returnTo,
-                      RedirectAttributes ra) {
+                      HttpServletRequest request, RedirectAttributes ra) {
         try {
             cartService.add(cart, variantId, Math.clamp(quantity, 1, Cart.MAX_QTY_PER_LINE));
+            SessionLifetime.keep(request);
             ra.addFlashAttribute("message", "Added to your cart.");
         } catch (BusinessException e) {
             ra.addFlashAttribute("error", e.getMessage());

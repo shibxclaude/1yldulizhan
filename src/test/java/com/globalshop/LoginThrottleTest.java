@@ -69,6 +69,7 @@ class LoginThrottleTest extends PostgresIntegrationTest {
         RegisterForm f = new RegisterForm();
         f.setEmail(prefix + "-" + System.nanoTime() + "@example.com");
         f.setPassword(PASSWORD);
-        return users.register(f).getEmail();
+        users.register(f);
+        return f.getEmail();
     }
 }

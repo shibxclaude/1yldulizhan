@@ -1,7 +1,9 @@
 package com.globalshop.config;
 
 import java.math.BigDecimal;
+import java.time.DateTimeException;
 import java.time.Duration;
+import java.time.ZoneId;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -14,7 +16,8 @@ public record ShopProperties(
         Order order,
         Admin admin,
         Storage storage,
-        Payment payment) {
+        Payment payment,
+        String timezone) {
 
     public record Shipping(BigDecimal flatRate, BigDecimal freeThreshold) {
     }
@@ -35,6 +38,14 @@ public record ShopProperties(
     }
 
     public ShopProperties {
+        if (timezone == null || timezone.isBlank()) {
+            timezone = "UTC";
+        }
+        try {
+            ZoneId.of(timezone);
+        } catch (DateTimeException e) {
+            throw new IllegalStateException("Unknown SHOP_TIMEZONE '" + timezone + "': use an IANA zone such as Asia/Shanghai", e);
+        }
         String provider = payment == null ? null : payment.provider();
         if (provider == null || provider.isBlank()) {
             throw new IllegalStateException(
@@ -48,6 +59,11 @@ public record ShopProperties(
             throw new IllegalStateException(
                     "PAYMENT_PROVIDER=mock is refused because SHOP_BASE_URL is https (" + baseUrl + "); use stripe");
         }
+    }
+
+    /** The shop's business time zone: the admin console's dates and the dashboard's "today" use it. */
+    public ZoneId zone() {
+        return ZoneId.of(timezone);
     }
 
     /** Base URL without trailing slash. */

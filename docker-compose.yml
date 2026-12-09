@@ -26,6 +26,7 @@ services:
       DB_USER: shop
       DB_PASSWORD: ${DB_PASSWORD:-shop}
       SHOP_BASE_URL: ${SHOP_BASE_URL:-http://localhost:8080}
+      SHOP_TIMEZONE: ${SHOP_TIMEZONE:-Asia/Shanghai}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:?set PAYMENT_PROVIDER to mock or stripe}

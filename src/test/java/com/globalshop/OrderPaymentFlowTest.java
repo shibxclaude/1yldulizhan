@@ -95,6 +95,28 @@ class OrderPaymentFlowTest extends PostgresIntegrationTest {
         assertThat(stock()).isEqualTo(stockBefore - 1);
     }
 
+    // ---- partial refunds made at the provider ----
+
+    @Test
+    void partialProviderRefundIsRecordedWithoutChangingStatusThenFullRefundCompletes() {
+        ShopOrder o = placeOrder(2);
+        Payment p = startCheckout(o);
+        paymentService.handlePaymentSucceeded(p.getProviderSessionId(), "pi_partial", minor(p), p.getCurrency());
+
+        paymentService.handleRefundedByProvider("pi_partial", 500, p.getCurrency(), false);
+        // Same cumulative total again (redelivered / out-of-order event): no second note.
+        paymentService.handleRefundedByProvider("pi_partial", 500, p.getCurrency(), false);
+        assertThat(reload(o).getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(refunded(p)).isEqualByComparingTo("5.00");
+        assertThat(reload(o).getAdminNote().split("部分退款", -1)).hasSize(2);
+        assertThat(stock()).isEqualTo(stockBefore - 2);
+
+        paymentService.handleRefundedByProvider("pi_partial", minor(p), p.getCurrency(), true);
+        assertThat(reload(o).getStatus()).isEqualTo(OrderStatus.REFUNDED);
+        assertThat(refunded(p)).isEqualByComparingTo(p.getAmount());
+        assertThat(stock()).isEqualTo(stockBefore);
+    }
+
     // ---- fix 5: concurrent success callbacks ----
 
     @Test
@@ -232,6 +254,10 @@ class OrderPaymentFlowTest extends PostgresIntegrationTest {
 
     private ShopOrder reload(ShopOrder o) {
         return orders.findById(o.getId()).orElseThrow();
+    }
+
+    private java.math.BigDecimal refunded(Payment p) {
+        return jdbc.queryForObject("select refunded_amount from payments where id = ?", java.math.BigDecimal.class, p.getId());
     }
 
     private int stock() {

@@ -26,6 +26,12 @@ public class AdminModelAdvice {
         return props.currency();
     }
 
+    /** Time zone of every date shown in the admin console (SHOP_TIMEZONE). */
+    @ModelAttribute("shopZone")
+    public String shopZone() {
+        return props.timezone();
+    }
+
     @ModelAttribute("paymentProvider")
     public String paymentProvider() {
         return props.payment().provider();

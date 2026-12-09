@@ -29,7 +29,7 @@
         <div class="panel kpi">
             <span class="k-label">今日新订单</span>
             <strong class="k-value" th:text="${stats.ordersToday()}">0</strong>
-            <span class="k-foot">按 UTC 日期统计</span>
+            <span class="k-foot" th:text="|按 ${shopZone} 日期统计|">按店铺时区日期统计</span>
         </div>
         <div class="panel kpi">
             <span class="k-label">近 30 天成交</span>

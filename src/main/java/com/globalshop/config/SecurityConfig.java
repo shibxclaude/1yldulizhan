@@ -20,6 +20,22 @@ import com.globalshop.user.UserRepository;
 @Configuration
 public class SecurityConfig {
 
+    /**
+     * No inline scripts, inline event handlers or style attributes anywhere: behaviour lives in /js/app.js.
+     * Product images may come from any https CDN. Checkout forms redirect to Stripe, which form-action covers.
+     */
+    static final String CONTENT_SECURITY_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self'",
+            "img-src 'self' https: data:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self' https://checkout.stripe.com",
+            "frame-ancestors 'none'");
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, LoginAttempts loginAttempts)
             throws Exception {
@@ -43,6 +59,7 @@ public class SecurityConfig {
                 // Payment providers call webhooks without a CSRF token; they are authenticated by signature instead.
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/payment/webhook/**"))
                 .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(ref -> ref.policy(
                                 org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)));
@@ -55,6 +72,7 @@ public class SecurityConfig {
         delegate.setDefaultTargetUrl("/");
         return (request, response, authentication) -> {
             attempts.recordSuccess(authentication.getName());
+            SessionLifetime.keep(request);
             delegate.onAuthenticationSuccess(request, response, authentication);
         };
     }

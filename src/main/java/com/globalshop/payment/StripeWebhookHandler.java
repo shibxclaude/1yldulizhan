@@ -48,11 +48,12 @@ public class StripeWebhookHandler {
                     paymentService.handleCheckoutClosed(obj.path("id").asString(), PaymentStatus.FAILED);
             case "checkout.session.expired" ->
                     paymentService.handleCheckoutClosed(obj.path("id").asString(), PaymentStatus.EXPIRED);
-            case "charge.refunded" -> {
-                if (obj.path("refunded").asBoolean()) {
-                    paymentService.handleRefundedByProvider(obj.path("payment_intent").asString());
-                }
-            }
+            // Sent for full and partial refunds; amount_refunded is the charge's cumulative total.
+            case "charge.refunded" -> paymentService.handleRefundedByProvider(
+                    obj.path("payment_intent").asString(),
+                    obj.path("amount_refunded").asLong(),
+                    obj.path("currency").asString(),
+                    obj.path("refunded").asBoolean());
             default -> log.debug("Unhandled Stripe event type {}", type);
         }
     }

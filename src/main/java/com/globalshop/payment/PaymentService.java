@@ -1,5 +1,7 @@
 package com.globalshop.payment;
 
+import java.math.BigDecimal;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -149,17 +151,36 @@ public class PaymentService {
         });
     }
 
-    /** A refund made outside the admin console (e.g. in the Stripe dashboard). */
+    /**
+     * A refund made outside the admin console (e.g. in the Stripe dashboard). {@code amountRefundedMinor} is
+     * Stripe's cumulative total for the charge. A partial refund is recorded on the payment and noted on the
+     * order, but leaves the order status alone; only a full refund moves the order to REFUNDED.
+     */
     @Transactional
-    public void handleRefundedByProvider(String providerPaymentId) {
+    public void handleRefundedByProvider(String providerPaymentId, long amountRefundedMinor, String currency,
+                                         boolean fullyRefunded) {
         payments.findFirstByProviderPaymentId(providerPaymentId).ifPresent(found -> {
             ShopOrder order = lockOrder(found.getOrder().getId());
             Payment p = fresh(found);
             if (p.getStatus() != PaymentStatus.SUCCEEDED) {
                 return;
             }
-            p.setStatus(PaymentStatus.REFUNDED);
-            orderService.onRefunded(order);
+            BigDecimal refunded = currency == null || currency.isBlank() || !p.getCurrency().equalsIgnoreCase(currency)
+                    ? null : Money.fromMinorUnits(amountRefundedMinor, p.getCurrency());
+            if (fullyRefunded) {
+                p.setRefundedAmount(p.getAmount());
+                p.setStatus(PaymentStatus.REFUNDED);
+                orderService.onRefunded(order);
+                return;
+            }
+            // Events can arrive out of order; the cumulative total only ever grows.
+            if (refunded == null || refunded.compareTo(p.getRefundedAmount()) <= 0) {
+                return;
+            }
+            p.setRefundedAmount(refunded);
+            order.appendAdminNote("[系统] 支付通道部分退款：累计已退 %s %s / 实付 %s %s，订单状态未变；如需整单退款请在后台操作"
+                    .formatted(refunded.toPlainString(), p.getCurrency(), p.getAmount().toPlainString(), p.getCurrency()));
+            log.info("Order {} partially refunded by provider: {} of {}", order.getOrderNo(), refunded, p.getAmount());
         });
     }
 
@@ -173,6 +194,7 @@ public class PaymentService {
         Payment payment = payments.findFirstByOrderIdAndStatusOrderByIdDesc(orderId, PaymentStatus.SUCCEEDED)
                 .orElseThrow(() -> new BusinessException("找不到成功的支付记录"));
         gateway.refund(payment);
+        payment.setRefundedAmount(payment.getAmount());
         payment.setStatus(PaymentStatus.REFUNDED);
         orderService.onRefunded(order);
         log.info("Order {} refunded by admin", order.getOrderNo());

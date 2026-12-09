@@ -49,6 +49,10 @@ public class Payment extends BaseEntity {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    /** Cumulative refunded amount; equals {@code amount} after a full refund. */
+    @Column(name = "refunded_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal refundedAmount = BigDecimal.ZERO;
+
     protected Payment() {
     }
 
@@ -105,5 +109,13 @@ public class Payment extends BaseEntity {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public BigDecimal getRefundedAmount() {
+        return refundedAmount;
+    }
+
+    public void setRefundedAmount(BigDecimal refundedAmount) {
+        this.refundedAmount = refundedAmount;
     }
 }

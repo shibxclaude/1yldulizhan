@@ -17,18 +17,17 @@
     <section class="panel">
         <div class="table-wrap">
             <table class="data">
-                <thead><tr><th scope="col">邮箱</th><th scope="col">姓名</th><th scope="col">注册时间（UTC）</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
+                <thead><tr><th scope="col">邮箱</th><th scope="col">姓名</th><th scope="col" th:text="|注册时间（${shopZone}）|">注册时间</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
                 <tbody>
                 <tr th:each="u : ${page.content}">
                     <td th:text="${u.email}"></td>
                     <td th:text="${u.fullName != null and !u.fullName.isBlank()} ? ${u.fullName} : '—'"></td>
-                    <td class="nowrap muted" th:text="${@fmt.dt(u.createdAt)}"></td>
+                    <td class="nowrap muted" th:text="${@fmt.adminDt(u.createdAt)}"></td>
                     <td>
                         <form method="post" class="inline-form" th:action="@{/admin/users/{id}/role(id=${u.id})}">
                             <label class="visually-hidden" th:for="'role' + ${u.id}" th:text="${u.email} + ' 的角色'">角色</label>
                             <select th:id="'role' + ${u.id}" name="role" class="input"
-                                    onchange="if (confirm('把 ' + this.dataset.email + ' 的角色改为“' + this.options[this.selectedIndex].text + '”？')) this.form.submit(); else this.form.reset();"
-                                    th:attr="data-email=${u.email}">
+                                    data-autosubmit th:attr="data-confirm-change=|把 ${u.email} 的角色改为“{value}”？|">
                                 <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}" th:selected="${r == u.role}"></option>
                             </select>
                         </form>

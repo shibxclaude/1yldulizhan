@@ -39,7 +39,7 @@ class CartTest {
         var props = new ShopProperties("Shop", "http://localhost", "USD",
                 new ShopProperties.Shipping(new BigDecimal("8.00"), new BigDecimal("99.00")),
                 new ShopProperties.Order(Duration.ofMinutes(35)), null, null,
-                new ShopProperties.Payment("mock", null));
+                new ShopProperties.Payment("mock", null), null);
         var calc = new ShippingCalculator(props);
         assertThat(calc.fee(new BigDecimal("0"))).isEqualByComparingTo("0");
         assertThat(calc.fee(new BigDecimal("50.00"))).isEqualByComparingTo("8.00");

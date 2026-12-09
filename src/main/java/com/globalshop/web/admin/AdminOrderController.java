@@ -1,5 +1,7 @@
 package com.globalshop.web.admin;
 
+import java.math.BigDecimal;
+
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
@@ -15,7 +17,9 @@ import com.globalshop.common.BusinessException;
 import com.globalshop.order.OrderService;
 import com.globalshop.order.OrderStatus;
 import com.globalshop.order.ShopOrder;
+import com.globalshop.payment.Payment;
 import com.globalshop.payment.PaymentService;
+import com.globalshop.payment.PaymentStatus;
 
 @Controller
 @RequestMapping("/admin/orders")
@@ -46,7 +50,15 @@ public class AdminOrderController {
     public String detail(@PathVariable Long id, Model model) {
         ShopOrder order = orderService.get(id);
         model.addAttribute("order", order);
-        model.addAttribute("payments", paymentService.paymentsOf(id));
+        var payments = paymentService.paymentsOf(id);
+        model.addAttribute("payments", payments);
+        // Partial refunds already made at the provider; a refund from here returns the rest.
+        BigDecimal alreadyRefunded = payments.stream()
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCEEDED)
+                .map(Payment::getRefundedAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        model.addAttribute("alreadyRefunded", alreadyRefunded);
+        model.addAttribute("refundRemaining", order.getTotal().subtract(alreadyRefunded).max(BigDecimal.ZERO));
         model.addAttribute("nav", "orders");
         return "admin/order-detail";
     }

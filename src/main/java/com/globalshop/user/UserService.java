@@ -23,14 +23,21 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * Creates a customer account; returns false (and changes nothing) when the email is already registered.
+     * Callers must answer both cases identically so the form can't be used to probe which emails have
+     * accounts. The password is hashed either way to keep the response time the same.
+     */
     @Transactional
-    public User register(RegisterForm form) {
+    public boolean register(RegisterForm form) {
         String email = form.getEmail().trim().toLowerCase(Locale.ROOT);
+        String hash = passwordEncoder.encode(form.getPassword());
         if (users.existsByEmailIgnoreCase(email)) {
-            throw new BusinessException("An account with this email already exists.");
+            return false;
         }
         String name = StringUtils.hasText(form.getFullName()) ? form.getFullName().trim() : null;
-        return users.save(new User(email, passwordEncoder.encode(form.getPassword()), name, Role.CUSTOMER));
+        users.saveAndFlush(new User(email, hash, name, Role.CUSTOMER));
+        return true;
     }
 
     @Transactional

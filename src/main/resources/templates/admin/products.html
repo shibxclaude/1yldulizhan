@@ -25,7 +25,7 @@
     <section class="panel">
         <div class="table-wrap">
             <table class="data">
-                <thead><tr><th scope="col" class="thumb-cell"><span class="visually-hidden">图片</span></th><th scope="col">商品</th><th scope="col">分类</th><th scope="col" class="money">价格</th><th scope="col" class="r">总库存</th><th scope="col">状态</th><th scope="col">更新时间（UTC）</th></tr></thead>
+                <thead><tr><th scope="col" class="thumb-cell"><span class="visually-hidden">图片</span></th><th scope="col">商品</th><th scope="col">分类</th><th scope="col" class="money">价格</th><th scope="col" class="r">总库存</th><th scope="col">状态</th><th scope="col" th:text="|更新时间（${shopZone}）|">更新时间</th></tr></thead>
                 <tbody>
                 <tr th:each="p : ${page.content}">
                     <td class="thumb-cell">
@@ -43,7 +43,7 @@
                         <span th:unless="${p.totalStock == 0}" th:text="${p.totalStock}"></span>
                     </td>
                     <td><span class="badge" th:classappend="'p-' + ${p.status}" th:text="${p.status.label}"></span></td>
-                    <td class="nowrap muted" th:text="${@fmt.dt(p.updatedAt)}"></td>
+                    <td class="nowrap muted" th:text="${@fmt.adminDt(p.updatedAt)}"></td>
                 </tr>
                 <tr th:if="${page.isEmpty()}">
                     <td colspan="7" class="empty-cell">

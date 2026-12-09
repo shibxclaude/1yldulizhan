@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -53,6 +54,7 @@ public class OrderService {
     private final CartService cartService;
     private final ApplicationEventPublisher events;
     private final Duration paymentTimeout;
+    private final ZoneId zone;
 
     public OrderService(OrderRepository orders, ProductVariantRepository variants, CartService cartService,
                         ApplicationEventPublisher events, ShopProperties props) {
@@ -61,6 +63,7 @@ public class OrderService {
         this.cartService = cartService;
         this.events = events;
         this.paymentTimeout = props.order().paymentTimeout();
+        this.zone = props.zone();
     }
 
     // ===================== customer side =====================
@@ -81,7 +84,7 @@ public class OrderService {
 
         ShopOrder order = new ShopOrder();
         Instant now = Instant.now();
-        order.setOrderNo(newOrderNo(now));
+        order.setOrderNo(unusedOrderNo(now));
         order.setAccessToken(newToken());
         order.setUserId(userId);
         order.setEmail(form.getEmail().trim().toLowerCase(Locale.ROOT));
@@ -374,7 +377,7 @@ public class OrderService {
     @Transactional(readOnly = true)
     public DashboardStats dashboard() {
         Instant now = Instant.now();
-        Instant startOfDay = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant startOfDay = LocalDate.now(zone).atStartOfDay(zone).toInstant();
         Instant since30d = now.minus(Duration.ofDays(30));
         return new DashboardStats(
                 orders.countByStatus(OrderStatus.PENDING_PAYMENT),
@@ -392,8 +395,22 @@ public class OrderService {
 
     // ===================== helpers =====================
 
+    /**
+     * GS + UTC timestamp to the second + 6 random digits. The unique index on order_no is the real guard;
+     * the existence check makes hitting it (which would fail the checkout) practically impossible.
+     */
     static String newOrderNo(Instant now) {
-        return "GS" + NO_FORMAT.format(now) + String.format("%04d", RANDOM.nextInt(10_000));
+        return "GS" + NO_FORMAT.format(now) + String.format("%06d", RANDOM.nextInt(1_000_000));
+    }
+
+    private String unusedOrderNo(Instant now) {
+        for (int i = 0; i < 5; i++) {
+            String candidate = newOrderNo(now);
+            if (!orders.existsByOrderNo(candidate)) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("Could not allocate an order number");
     }
 
     private static String newToken() {

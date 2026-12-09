@@ -23,7 +23,15 @@ spring:
       max-request-size: 50MB
   thymeleaf:
     cache: ${THYMELEAF_CACHE:true}
+    servlet:
+      # Render the whole page before writing it. A page can create the session halfway through (CSRF token
+      # of the first POST form); with partial output the response may already be committed by then and the
+      # SESSION cookie could not be set.
+      produce-partial-output-while-processing: false
   session:
+    # Initial lifetime; extended to 7 days on add-to-cart and sign-in (SessionLifetime).
+    # Spring Session uses this, not server.servlet.session.timeout.
+    timeout: 2h
     jdbc:
       # Tables come from Flyway (V4__spring_session.sql)
       initialize-schema: never
@@ -35,7 +43,7 @@ server:
     include-message: always
   servlet:
     session:
-      timeout: 7d
+      timeout: 2h
       cookie:
         http-only: true
         same-site: lax
@@ -51,6 +59,8 @@ shop:
   # Public URL of the site: used for payment return URLs and image links
   base-url: ${SHOP_BASE_URL:http://localhost:8080}
   currency: ${SHOP_CURRENCY:USD}
+  # Business time zone (IANA id): admin console dates and the dashboard's "today". The storefront shows UTC.
+  timezone: ${SHOP_TIMEZONE:Asia/Shanghai}
   shipping:
     flat-rate: ${SHIPPING_FLAT_RATE:8.00}
     free-threshold: ${SHIPPING_FREE_THRESHOLD:99.00}

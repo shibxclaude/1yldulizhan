@@ -15,7 +15,7 @@
         <form method="get" th:action="@{${baseUrl}}" class="sort" th:unless="${page.isEmpty()}">
             <input type="hidden" name="q" th:value="${q}" th:if="${q}">
             <label for="sort">Sort by</label>
-            <select id="sort" name="sort" onchange="this.form.submit()">
+            <select id="sort" name="sort" data-autosubmit>
                 <option value="" th:selected="${sort == null or sort == ''}">Newest</option>
                 <option value="name" th:selected="${sort == 'name'}">Name A–Z</option>
                 <option value="oldest" th:selected="${sort == 'oldest'}">Oldest</option>

@@ -58,6 +58,19 @@
     }, true);
   });
 
+  // <select data-autosubmit> submits its form on change (no inline handlers: the CSP blocks them).
+  // data-confirm-change="Change to {value}?" asks first; {value} is the chosen option's text.
+  document.querySelectorAll('select[data-autosubmit]').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      var question = sel.getAttribute('data-confirm-change');
+      if (question && !window.confirm(question.replace('{value}', sel.options[sel.selectedIndex].text))) {
+        sel.form.reset();
+        return;
+      }
+      sel.form.submit();
+    });
+  });
+
   // Warn before leaving a form with unsaved edits: <form data-dirty-guard>
   var dirty = false;
   document.querySelectorAll('form[data-dirty-guard]').forEach(function (form) {

@@ -1,5 +1,6 @@
 package com.globalshop.web.store;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -11,7 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.globalshop.common.BusinessException;
 import com.globalshop.order.OrderService;
 import com.globalshop.order.ShopOrder;
 import com.globalshop.user.RegisterForm;
@@ -50,11 +50,12 @@ public class AccountController {
         }
         try {
             userService.register(form);
-        } catch (BusinessException e) {
-            binding.rejectValue("email", "exists", e.getMessage());
-            return "store/register";
+        } catch (DataIntegrityViolationException e) {
+            // Same email registered concurrently: answer exactly like any other existing email.
         }
-        ra.addFlashAttribute("message", "Account created. Please sign in.");
+        // Identical response whether or not the email already had an account (no account enumeration).
+        ra.addFlashAttribute("message",
+                "Thanks. If this email wasn't registered before, your account is ready. Sign in below.");
         return "redirect:/login";
     }
 

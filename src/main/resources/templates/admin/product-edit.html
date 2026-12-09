@@ -11,7 +11,7 @@
                 <h1 th:text="${product.name}">商品</h1>
                 <span class="badge lg" th:classappend="'p-' + ${product.status}" th:text="${product.status.label}"></span>
             </div>
-            <p class="sub" th:text="'更新于 ' + ${@fmt.dt(product.updatedAt)}"></p>
+            <p class="sub" th:text="'更新于 ' + ${@fmt.adminDt(product.updatedAt)}"></p>
         </div>
         <div class="actions">
             <a class="btn" th:if="${product.status.name() == 'ACTIVE'}" th:href="@{/p/{s}(s=${product.slug})}" target="_blank" rel="noopener">
@@ -108,7 +108,7 @@
                         </form>
                         <form method="post" class="inline-form" th:action="@{/admin/products/{id}/images/url(id=${product.id})}">
                             <label class="visually-hidden" for="img-url">图片 URL</label>
-                            <input id="img-url" type="url" name="url" placeholder="或粘贴图片 URL（CDN）" required>
+                            <input id="img-url" type="url" name="url" placeholder="或粘贴 https:// 图片地址（CDN）" pattern="https://.+" maxlength="500" title="以 https:// 开头的图片地址" required>
                             <button type="submit" class="btn">添加</button>
                         </form>
                         <p class="hint small muted">支持 JPG、PNG、WebP、GIF，单个文件不超过 10&nbsp;MB</p>

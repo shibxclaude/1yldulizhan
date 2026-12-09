@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -52,11 +54,40 @@ public class StorageService {
         } catch (IOException e) {
             throw new IllegalStateException("Failed to store file", e);
         }
-        return "/uploads/" + relative;
+        String url = "/uploads/" + relative;
+        // The image row is only written at commit; if the transaction rolls back, nothing points at the file.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) {
+                        deleteQuietly(url);
+                    }
+                }
+            });
+        }
+        return url;
+    }
+
+    /**
+     * Deletes a stored file once the current transaction has committed, so a rollback (or a failed
+     * commit) never leaves an image row pointing at a missing file. Without a transaction it deletes now.
+     */
+    public void deleteAfterCommit(String url) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteQuietly(url);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteQuietly(url);
+            }
+        });
     }
 
     /** Best-effort delete for files we stored ourselves. External URLs are ignored. */
-    public void deleteQuietly(String url) {
+    void deleteQuietly(String url) {
         if (url == null || !url.startsWith("/uploads/")) {
             return;
         }

@@ -1,5 +1,7 @@
 package com.globalshop.catalog;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Locale;
 
@@ -174,11 +176,25 @@ public class ProductAdminService {
     }
 
     public void addImageUrl(Long productId, String url) {
-        if (!StringUtils.hasText(url) || !(url.startsWith("https://") || url.startsWith("http://"))) {
-            throw new BusinessException("请输入以 http(s):// 开头的图片地址");
+        String trimmed = url == null ? "" : url.trim();
+        if (!isHttpsUrl(trimmed)) {
+            throw new BusinessException("请输入以 https:// 开头的完整图片地址（不支持 http，否则 https 页面会出现混合内容）");
+        }
+        if (trimmed.length() > 500) {
+            throw new BusinessException("图片地址太长（最多 500 个字符）");
         }
         Product p = get(productId);
-        p.addImage(new ProductImage(url.trim(), p.getName(), p.getImages().size()));
+        p.addImage(new ProductImage(trimmed, p.getName(), p.getImages().size()));
+    }
+
+    static boolean isHttpsUrl(String url) {
+        try {
+            URI uri = new URI(url);
+            return "https".equalsIgnoreCase(uri.getScheme()) && StringUtils.hasText(uri.getHost())
+                    && uri.getUserInfo() == null;
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     public void deleteImage(Long productId, Long imageId) {
@@ -186,7 +202,7 @@ public class ProductAdminService {
         ProductImage img = p.getImages().stream().filter(i -> i.getId().equals(imageId)).findFirst()
                 .orElseThrow(() -> new NotFoundException("图片不存在"));
         p.getImages().remove(img);
-        storage.deleteQuietly(img.getUrl());
+        storage.deleteAfterCommit(img.getUrl());
     }
 
     /** Moves an image to the first position (it becomes the cover image). */

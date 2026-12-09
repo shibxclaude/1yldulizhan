@@ -70,6 +70,7 @@ SHOP_BASE_URL=https://shop.example.com
 | `SHOP_NAME` | Global Shop | 店名 |
 | `SHOP_BASE_URL` | http://localhost:8080 | 对外地址，用于支付回跳和图片绝对路径 |
 | `SHOP_CURRENCY` | USD | 结算币种（ISO 4217） |
+| `SHOP_TIMEZONE` | Asia/Shanghai | 店铺营业时区（IANA 名称）：后台显示的时间和概览里的“今日”按它算；前台给顾客看的时间仍是 UTC |
 | `SHIPPING_FLAT_RATE` / `SHIPPING_FREE_THRESHOLD` | 8.00 / 99.00 | 运费 / 包邮门槛（0 = 不包邮） |
 | `ORDER_PAYMENT_TIMEOUT` | 35m | 未支付订单保留时长 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | admin@example.com / 空 | 没有管理员时自动创建 |
