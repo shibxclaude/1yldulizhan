@@ -1,0 +1,4 @@
+# Only pom.xml and src/ are needed by the Dockerfile; keep everything else out of the build context.
+*
+!pom.xml
+!src/

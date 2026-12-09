@@ -10,11 +10,11 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 - `mvn -B -q compile` 通过，`mvn -B test` 13 个用例全过
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
+- `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
 
-还没验证过：
+已知提示：Flyway 启动时警告 PostgreSQL 19 比它验证过的最新版本（18）新，目前能用，Flyway 有新版本时升级。
 
-- `docker compose up -d --build` 构建 app 镜像（Dockerfile 的 `maven:3.9-eclipse-temurin-25`、`eclipse-temurin:25-jre`）
-- `PAYMENT_PROVIDER=stripe` 真实走一遍 Stripe Checkout 和 webhook
+还没验证过：`PAYMENT_PROVIDER=stripe` 真实走一遍 Stripe Checkout 和 webhook。
 
 ## 环境与命令
 
@@ -26,7 +26,7 @@ docker compose up -d db           # PostgreSQL 19：localhost:5432，库/用户/
 mvn spring-boot:run               # http://localhost:8080 ，后台 /admin
 mvn -B -q compile                 # 只编译
 mvn -B test                       # 单元测试
-docker compose up -d --build      # 整套容器化（app + db）
+docker compose up -d --build      # 整套容器化（app + db）；构建上下文只含 pom.xml 和 src/（见 .dockerignore）
 docker compose exec db psql -U shop -d shop
 ```
 
@@ -96,7 +96,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 
 ## 待办（按优先级）
 
-1. 验证 Docker 镜像构建和 Stripe 真实支付流程（见“当前状态”）
+1. 用 Stripe 测试密钥验证真实支付流程（Checkout + webhook，见“当前状态”）
 2. Testcontainers 集成测试：下单扣库存、超时取消返库存、webhook 幂等和金额校验、并发下单不超卖
 3. 订单邮件（下单确认、发货通知）
 4. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
