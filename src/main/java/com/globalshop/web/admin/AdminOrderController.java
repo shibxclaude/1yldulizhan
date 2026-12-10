@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.globalshop.common.BusinessException;
+import com.globalshop.notify.OrderEmails;
 import com.globalshop.order.OrderService;
 import com.globalshop.order.OrderStatus;
 import com.globalshop.order.ShopOrder;
@@ -27,10 +28,12 @@ public class AdminOrderController {
 
     private final OrderService orderService;
     private final PaymentService paymentService;
+    private final OrderEmails emails;
 
-    public AdminOrderController(OrderService orderService, PaymentService paymentService) {
+    public AdminOrderController(OrderService orderService, PaymentService paymentService, OrderEmails emails) {
         this.orderService = orderService;
         this.paymentService = paymentService;
+        this.emails = emails;
     }
 
     @GetMapping
@@ -59,6 +62,7 @@ public class AdminOrderController {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         model.addAttribute("alreadyRefunded", alreadyRefunded);
         model.addAttribute("refundRemaining", order.getTotal().subtract(alreadyRefunded).max(BigDecimal.ZERO));
+        model.addAttribute("emails", emails.ofOrder(id));
         model.addAttribute("nav", "orders");
         return "admin/order-detail";
     }
@@ -87,6 +91,11 @@ public class AdminOrderController {
     @PostMapping("/{id}/refund")
     public String refund(@PathVariable Long id, RedirectAttributes ra) {
         return run(id, ra, () -> paymentService.refundByAdmin(id), "已全额退款");
+    }
+
+    @PostMapping("/{id}/emails/{emailId}/resend")
+    public String resendEmail(@PathVariable Long id, @PathVariable Long emailId, RedirectAttributes ra) {
+        return run(id, ra, () -> emails.resend(id, emailId), "邮件已重新排队，稍后发送");
     }
 
     @PostMapping("/{id}/note")

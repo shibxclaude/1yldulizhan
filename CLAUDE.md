@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-09 为 44 个，含集成测试）
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 51 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
@@ -52,13 +52,14 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 - `cart`：Session 购物车（只存 variantId → 数量），`CartService` 每次按数据库实时计价
 - Session 用 Spring Session JDBC 存在 PostgreSQL（`spring_session` 表，cookie 名 `SESSION`）：重启不丢、可多节点。有效期看 `spring.session.timeout`（不是 `server.servlet.session.timeout`）：新 session 2 小时，加购或登录后由 `config/SessionLifetime` 延到 7 天。带 POST 表单的页面（CSRF token）会给匿名访客建 session，所以 Thymeleaf 关了边渲染边输出（`produce-partial-output-while-processing: false`），否则渲染到一半才建 session 时响应已提交、cookie 写不出去。放进 session 的对象必须 `Serializable`。每个请求拿到的是自己反序列化的副本，同一浏览器的并发请求最后写入者胜出，不要在 session 对象上用锁做并发控制（要防重就靠数据库约束）。前台页头的购物车数量不会主动创建 session（`StoreModelAdvice.cartCount`）
 - `order`：订单、下单、状态流转、`OrderExpiryJob`（每分钟取消超时未付订单）
+- `notify`：顾客邮件（付款后订单确认、首次发货通知）。状态变化时 `OrderEmails.enqueue` 在同一事务里写 `order_emails` 发件箱（每单每种只有一条），`OrderEmailJob` 每 15 秒用 `for update skip locked` 逐封认领、发送、记结果，失败按 1m/5m/30m/2h/6h 重试后标为失败（概览会提示，订单详情可重新发送）。正文 `templates/mail/order.html`（英文、内联样式），纯文本版在 `OrderEmailComposer`。没设 `MAIL_HOST` 时只写日志、标为“未发送”。本地 `docker compose up -d mailpit`，收件箱 http://localhost:8025
 - `payment`：`PaymentGateway` 抽象，Stripe / Mock 两个实现，webhook 签名校验与处理
 - `web/store` 前台控制器，`web/admin` 后台控制器，`web/payment` webhook 和 mock 支付页
 
 模板：`templates/store`（英文）、`templates/admin`（中文）、`templates/payment`。样式：`static/css/store.css`、`static/css/admin.css`。
 脚本：`static/js/app.js`（前后台共用的渐进增强：图库、数量加减、防重复提交、`data-confirm`、`select[data-autosubmit]`、未保存提醒）；页面不开 JS 也必须能用。
 CSP（`SecurityConfig.CONTENT_SECURITY_POLICY`）只允许本站脚本和样式：模板里不能写 `<script>` 内联代码、`onclick`/`onchange` 等内联事件、`style="..."` 属性，行为放进 `app.js`、样式放进 CSS。图片允许任意 https 来源；表单提交只允许本站和 `checkout.stripe.com`。字体自托管在 `static/fonts/`（Archivo、Courier Prime）。
-数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）、`V3__order_stock_reserved.sql`（订单是否占着库存）、`V4__spring_session.sql`（session 表）、`V5__order_checkout_token.sql`（结账防重）、`V6__payment_refunded_amount.sql`（累计退款金额）。
+数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）、`V3__order_stock_reserved.sql`（订单是否占着库存）、`V4__spring_session.sql`（session 表）、`V5__order_checkout_token.sql`（结账防重）、`V6__payment_refunded_amount.sql`（累计退款金额）、`V7__order_emails.sql`（邮件发件箱）。
 
 ## 前端设计
 
@@ -92,6 +93,7 @@ CSP（`SecurityConfig.CONTENT_SECURITY_POLICY`）只允许本站脚本和样式�
 - 回调的金额和币种必须与 `Payment` 记录一致，才能置为已支付。
 - `payments.refunded_amount` 是累计退款额。Stripe 后台的部分退款（`charge.refunded` 且 `refunded=false`）只记金额、写内部备注，不改订单状态；全额退款才转 `REFUNDED`。
 - 删除图片文件用 `StorageService.deleteAfterCommit`（事务提交后才删）；上传的文件在事务回滚时自动删掉。外部图片地址只接受 https。
+- 给顾客发邮件只能走 `OrderEmails.enqueue`（和订单变更同一事务），不要在业务代码里直接调 `JavaMailSender`：事务回滚会发出不该发的邮件，发信失败也会拖垮订单操作。
 - 订单明细是快照（名称、SKU、单价），不要改成关联商品的实时数据。
 - 游客订单链接靠 `accessToken`，比较时用 `OrderService.tokenMatches`（常量时间）。
 - 金额一律用 `BigDecimal`，库里是 `numeric(12,2)`；传给支付通道时用 `Money.toMinorUnits`。
@@ -110,7 +112,6 @@ CSP（`SecurityConfig.CONTENT_SECURITY_POLICY`）只允许本站脚本和样式�
 ## 待办（按优先级）
 
 1. 用 Stripe 测试密钥验证真实支付流程（Checkout + webhook，见“当前状态”）
-2. 订单邮件（下单确认、发货通知）
-3. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
-4. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）
-5. 隐私政策、退换货政策页面，Cookie 提示
+2. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
+3. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）
+4. 隐私政策、退换货政策页面，Cookie 提示

@@ -28,6 +28,20 @@ spring:
       # of the first POST form); with partial output the response may already be committed by then and the
       # SESSION cookie could not be set.
       produce-partial-output-while-processing: false
+  mail:
+    # SMTP server for customer emails. Leave MAIL_HOST empty to only log emails (they are marked "未发送").
+    # Local development: docker compose up -d mailpit, then MAIL_HOST=localhost MAIL_PORT=1025.
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      # The sending job holds a row lock while it talks to the server: never wait forever.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   session:
     # Initial lifetime; extended to 7 days on add-to-cart and sign-in (SessionLifetime).
     # Spring Session uses this, not server.servlet.session.timeout.
@@ -73,6 +87,10 @@ shop:
     password: ${ADMIN_PASSWORD:}
   storage:
     dir: ${STORAGE_DIR:./data/uploads}
+  mail:
+    # Sender of customer emails (display name is shop.name). Use an address your SMTP provider has verified.
+    from: ${MAIL_FROM:no-reply@localhost}
+    reply-to: ${MAIL_REPLY_TO:}
   payment:
     # Required, no default: mock = local test payment page (anyone can mark orders paid);
     # stripe = Stripe Checkout. Startup fails if unset, and mock is refused on an https:// base-url.

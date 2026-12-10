@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Customer email (order confirmed / shipped). Email clients ignore external CSS and most of <style>, so
+  styles are inline and layout uses tables. Colours are the storefront tokens from DESIGN.md:
+  board #e7ebe6, sheet #fcfcfa, steel #25312d, text #161a18, muted #4b544f, rule #c6ccc6, primary #2a3a9e.
+  Font stacks are DESIGN.md's; mail clients don't load the self-hosted fonts, so the stack fallbacks show.
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title th:text="${kind == 'ORDER_SHIPPED'} ? 'Your order has shipped' : 'Order confirmed'">Order</title>
+</head>
+<body style="margin:0;padding:0;background:#e7ebe6;color:#161a18;font-family:Archivo,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;"
+      th:text="${kind == 'ORDER_SHIPPED'} ? 'Order ' + ${order.orderNo} + ' is on its way: ' + ${order.carrier} + ' ' + ${order.trackingNo}
+                                          : 'We have received your payment for order ' + ${order.orderNo} + '.'">preheader</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e7ebe6;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+                <tr>
+                    <td style="background:#25312d;padding:18px 24px;">
+                        <a th:href="${shopUrl}" th:text="${shopName}"
+                           style="color:#e8ede9;font-size:18px;font-weight:bold;text-decoration:none;">Shop</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background:#fcfcfa;padding:28px 24px;border:1px solid #c6ccc6;border-top:0;">
+                        <p style="margin:0 0 6px;font-family:'Courier Prime','Courier New',ui-monospace,monospace;font-size:13px;color:#4b544f;"
+                           th:text="'Order ' + ${order.orderNo}">Order</p>
+                        <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;"
+                            th:text="${kind == 'ORDER_SHIPPED'} ? 'Your order is on its way' : 'Thanks, your order is confirmed'">Heading</h1>
+                        <p style="margin:0 0 20px;font-size:15px;line-height:1.5;">
+                            <th:block th:text="'Hi ' + ${order.shippingAddress.name} + ','">Hi,</th:block><br>
+                            <th:block th:if="${kind == 'ORDER_CONFIRMED'}">We've received your payment. We'll email you again when your order ships.</th:block>
+                            <th:block th:if="${kind == 'ORDER_SHIPPED'}">Your parcel has been handed to the carrier.</th:block>
+                        </p>
+
+                        <table th:if="${kind == 'ORDER_SHIPPED'}" role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="margin:0 0 20px;background:#e3e6f4;">
+                            <tr>
+                                <td style="padding:14px 16px;font-size:14px;line-height:1.6;">
+                                    Carrier: <strong th:text="${order.carrier}">DHL</strong><br>
+                                    Tracking number:
+                                    <strong style="font-family:'Courier Prime','Courier New',ui-monospace,monospace;" th:text="${order.trackingNo}">123</strong>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-collapse:collapse;">
+                            <tr th:each="item : ${order.items}">
+                                <td style="padding:10px 0;border-bottom:1px solid #c6ccc6;">
+                                    <span th:text="${item.productName}">Product</span>
+                                    <span th:if="${item.variantTitle != null and item.variantTitle != 'Default'}"
+                                          style="color:#4b544f;" th:text="' · ' + ${item.variantTitle}"></span><br>
+                                    <span style="color:#4b544f;font-family:'Courier Prime','Courier New',ui-monospace,monospace;font-size:12px;"
+                                          th:text="${item.quantity} + ' × ' + ${fmt.money(item.unitPrice, order.currency)}">1 × $1</span>
+                                </td>
+                                <td align="right" style="padding:10px 0;border-bottom:1px solid #c6ccc6;font-family:'Courier Prime','Courier New',ui-monospace,monospace;white-space:nowrap;"
+                                    th:text="${fmt.money(item.lineTotal, order.currency)}">$1</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:10px 0 2px;color:#4b544f;">Subtotal</td>
+                                <td align="right" style="padding:10px 0 2px;font-family:'Courier Prime','Courier New',ui-monospace,monospace;"
+                                    th:text="${fmt.money(order.subtotal, order.currency)}">$1</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:2px 0;color:#4b544f;">Shipping</td>
+                                <td align="right" style="padding:2px 0;font-family:'Courier Prime','Courier New',ui-monospace,monospace;"
+                                    th:text="${fmt.money(order.shippingFee, order.currency)}">$1</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:8px 0;font-weight:bold;">Total</td>
+                                <td align="right" style="padding:8px 0;font-weight:bold;font-family:'Courier Prime','Courier New',ui-monospace,monospace;"
+                                    th:text="${fmt.money(order.total, order.currency)}">$1</td>
+                            </tr>
+                        </table>
+
+                        <p style="margin:20px 0 4px;font-size:13px;color:#4b544f;">Shipping to</p>
+                        <p style="margin:0 0 24px;font-size:14px;line-height:1.5;" th:with="a=${order.shippingAddress}">
+                            <th:block th:text="${a.name}">Name</th:block><br>
+                            <th:block th:text="${a.line1}">Line 1</th:block><br>
+                            <th:block th:if="${a.line2}"><th:block th:text="${a.line2}"></th:block><br></th:block>
+                            <th:block th:text="${a.city} + (${a.state} != null ? ', ' + ${a.state} : '') + ' ' + ${a.postalCode}">City</th:block><br>
+                            <th:block th:text="${fmt.country(a.country)}">Country</th:block>
+                        </p>
+
+                        <table role="presentation" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="background:#2a3a9e;">
+                                    <a th:href="${orderUrl}"
+                                       style="display:inline-block;padding:12px 22px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;">View your order</a>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 24px;font-size:12px;line-height:1.5;color:#4b544f;">
+                        You're receiving this because you placed an order at
+                        <a th:href="${shopUrl}" th:text="${shopName}" style="color:#4b544f;">Shop</a>.
+                        Reply to this email if you have a question about your order.
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

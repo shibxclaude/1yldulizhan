@@ -16,6 +16,15 @@ services:
       interval: 5s
       retries: 10
 
+  # Local mail catcher: every email the app sends shows up at http://localhost:8025 (nothing is delivered).
+  # Not started by a plain "up"; run: docker compose up -d mailpit
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
   app:
     build: .
     depends_on:
@@ -33,6 +42,13 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STORAGE_DIR: /data/uploads
+      # Empty MAIL_HOST: emails are only logged. Inside compose, Mailpit is MAIL_HOST=mailpit MAIL_PORT=1025.
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@localhost}
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
     ports:
       - "8080:8080"
     volumes:

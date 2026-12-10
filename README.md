@@ -74,6 +74,9 @@ SHOP_BASE_URL=https://shop.example.com
 | `SHIPPING_FLAT_RATE` / `SHIPPING_FREE_THRESHOLD` | 8.00 / 99.00 | 运费 / 包邮门槛（0 = 不包邮） |
 | `ORDER_PAYMENT_TIMEOUT` | 35m | 未支付订单保留时长 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | admin@example.com / 空 | 没有管理员时自动创建 |
+| `MAIL_HOST` / `MAIL_PORT` | 无 / 587 | 发顾客邮件的 SMTP 服务器；不设置时邮件只写进日志，后台显示“未发送”。本地开发用 `docker compose up -d mailpit`，`MAIL_HOST=localhost MAIL_PORT=1025`，收件箱在 http://localhost:8025 |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | 无 | SMTP 账号；`MAIL_SMTP_AUTH`、`MAIL_STARTTLS` 默认 true，Mailpit 要设为 false |
+| `MAIL_FROM` / `MAIL_REPLY_TO` | no-reply@localhost / 无 | 发件地址（要用邮件服务商验证过的域名）和顾客回复时的地址 |
 | `PAYMENT_PROVIDER` | 无（必填） | `mock` 或 `stripe`；不设置则拒绝启动；`SHOP_BASE_URL` 是 https 时不允许 mock |
 | `STORAGE_DIR` | ./data/uploads | 商品图片目录 |
 

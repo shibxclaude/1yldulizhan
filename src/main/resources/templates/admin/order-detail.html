@@ -80,6 +80,36 @@
                     </ul>
                 </div>
             </section>
+
+            <section class="panel" aria-labelledby="mail-title">
+                <div class="panel-head"><h2 id="mail-title">顾客邮件</h2></div>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead><tr><th scope="col">邮件</th><th scope="col">收件人</th><th scope="col">状态</th><th scope="col" th:text="|时间（${shopZone}）|">时间</th><th scope="col"><span class="visually-hidden">操作</span></th></tr></thead>
+                        <tbody>
+                        <tr th:each="m : ${emails}">
+                            <td th:text="${m.kind.label}"></td>
+                            <td th:text="${m.recipient}"></td>
+                            <td>
+                                <span class="badge plain" th:text="${m.status.label}"></span>
+                                <div class="muted small" th:if="${m.status.name() == 'PENDING' and m.attempts > 0}"
+                                     th:text="|已失败 ${m.attempts} 次，${@fmt.adminDt(m.nextAttemptAt)} 重试|"></div>
+                                <div class="muted small" th:if="${m.lastError != null and m.status.name() != 'SKIPPED'}" th:text="${m.lastError}"></div>
+                            </td>
+                            <td class="nowrap muted" th:text="${m.sentAt != null} ? ${@fmt.adminDt(m.sentAt)} : ${@fmt.adminDt(m.createdAt)}"></td>
+                            <td class="r">
+                                <form method="post" th:if="${m.status.name() == 'FAILED' or m.status.name() == 'SKIPPED' or m.status.name() == 'SENT'}"
+                                      th:action="@{/admin/orders/{id}/emails/{eid}/resend(id=${order.id}, eid=${m.id})}"
+                                      th:attr="data-confirm=${m.status.name() == 'SENT'} ? '这封邮件已经发送过，确定再发一次？' : null">
+                                    <button type="submit" class="btn sm">重新发送</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${emails.isEmpty()}"><td colspan="5" class="empty-cell">付款成功后发送订单确认邮件，发货后发送物流通知</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
 
         <div class="stack aside-first">

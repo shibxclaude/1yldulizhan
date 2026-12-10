@@ -15,6 +15,12 @@
             <a th:href="@{/admin/orders(status='PAYMENT_REVIEW')}">去处理 →</a></span>
     </div>
 
+    <div class="alert warn dash-alert" th:if="${failedEmails.count() > 0}" role="status">
+        <svg class="icon" aria-hidden="true"><use href="#a-alert"/></svg>
+        <span><strong th:text="${failedEmails.count()}">1</strong> 封顾客邮件多次重试后仍发送失败，请检查邮件服务配置，然后在订单详情里重新发送：
+            <th:block th:each="o, it : ${failedEmails.recentOrders()}"><a class="mono" th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.orderNo}">GS…</a><th:block th:unless="${it.last}">、</th:block></th:block></span>
+    </div>
+
     <div class="kpis">
         <a class="panel kpi" th:href="@{/admin/orders(status='PAID')}" th:classappend="${stats.toShip() > 0} ? 'attention'">
             <span class="k-label">待发货</span>

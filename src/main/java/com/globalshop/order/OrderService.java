@@ -37,6 +37,8 @@ import com.globalshop.common.BusinessException;
 import com.globalshop.common.Countries;
 import com.globalshop.common.NotFoundException;
 import com.globalshop.config.ShopProperties;
+import com.globalshop.notify.OrderEmailKind;
+import com.globalshop.notify.OrderEmails;
 
 @Service
 public class OrderService {
@@ -55,15 +57,17 @@ public class OrderService {
     private final ApplicationEventPublisher events;
     private final Duration paymentTimeout;
     private final ZoneId zone;
+    private final OrderEmails emails;
 
     public OrderService(OrderRepository orders, ProductVariantRepository variants, CartService cartService,
-                        ApplicationEventPublisher events, ShopProperties props) {
+                        ApplicationEventPublisher events, ShopProperties props, OrderEmails emails) {
         this.orders = orders;
         this.variants = variants;
         this.cartService = cartService;
         this.events = events;
         this.paymentTimeout = props.order().paymentTimeout();
         this.zone = props.zone();
+        this.emails = emails;
     }
 
     // ===================== customer side =====================
@@ -198,6 +202,7 @@ public class OrderService {
             case PENDING_PAYMENT -> {
                 o.setStatus(OrderStatus.PAID);
                 o.setPaidAt(Instant.now());
+                emails.enqueue(o, OrderEmailKind.ORDER_CONFIRMED);
                 log.info("Order {} paid ({})", o.getOrderNo(), paymentRef);
             }
             case CANCELLED -> {
@@ -209,6 +214,7 @@ public class OrderService {
                     // The shopper just paid late: nothing to decide, carry on as a normal paid order.
                     o.setStatus(OrderStatus.PAID);
                     o.appendAdminNote("[系统] " + why + "，已重新锁定库存。");
+                    emails.enqueue(o, OrderEmailKind.ORDER_CONFIRMED);
                 } else {
                     // Either the shopper (or an admin) had cancelled on purpose, or the goods are gone.
                     holdForReview(o, why + (reserved ? "，库存已重新锁定" : "，但库存不足")
@@ -329,6 +335,8 @@ public class OrderService {
             o.setStatus(OrderStatus.SHIPPED);
             o.setShippedAt(Instant.now());
             o.setStockReserved(false); // the goods have left the warehouse
+            // Only the first shipment emails the customer; correcting the tracking number later does not.
+            emails.enqueue(o, OrderEmailKind.ORDER_SHIPPED);
         }
     }
 
@@ -356,6 +364,7 @@ public class OrderService {
             o.setStockReserved(true);
         }
         o.setStatus(OrderStatus.PAID);
+        emails.enqueue(o, OrderEmailKind.ORDER_CONFIRMED);
         o.appendAdminNote("[系统] 管理员已确认收款 " + DateTimeFormatter.ISO_INSTANT.format(Instant.now()));
     }
 
