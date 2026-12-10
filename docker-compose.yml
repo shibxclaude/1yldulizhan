@@ -67,12 +67,22 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Every variable application.yml reads must be listed here, or it cannot be set for the container
+    # (ComposeEnvironmentTest checks this). Defaults match application.yml: an empty value would override them.
+    # PORT and THYMELEAF_CACHE are left out on purpose (fixed container port; dev-only template reload).
     environment:
       DB_URL: jdbc:postgresql://db:5432/shop
       DB_USER: shop
       DB_PASSWORD: ${DB_PASSWORD:-shop}
       SHOP_BASE_URL: ${SHOP_BASE_URL:-http://localhost:8080}
+      SHOP_NAME: ${SHOP_NAME:-Global Shop}
+      SHOP_CURRENCY: ${SHOP_CURRENCY:-USD}
       SHOP_TIMEZONE: ${SHOP_TIMEZONE:-Asia/Shanghai}
+      SHIPPING_FLAT_RATE: ${SHIPPING_FLAT_RATE:-8.00}
+      SHIPPING_FREE_THRESHOLD: ${SHIPPING_FREE_THRESHOLD:-99.00}
+      ORDER_PAYMENT_TIMEOUT: ${ORDER_PAYMENT_TIMEOUT:-35m}
+      SHOP_SUPPORT_EMAIL: ${SHOP_SUPPORT_EMAIL:-}
+      RETURN_WINDOW_DAYS: ${RETURN_WINDOW_DAYS:-30}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:?set PAYMENT_PROVIDER to mock or stripe}
@@ -94,6 +104,8 @@ services:
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
       MAIL_FROM: ${MAIL_FROM:-no-reply@localhost}
       MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
     ports:

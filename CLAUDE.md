@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 61 个，含集成测试）
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 62 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
@@ -104,6 +104,7 @@ CSP（`SecurityConfig.contentSecurityPolicy`）只允许本站脚本和样式：
 
 ## 编码约定
 
+- 新增环境变量（`application.yml` 里的 `${X:默认值}`）要同时加到 `docker-compose.yml` 的 app 服务，默认值写成一样的（`${X:-默认值}`，不能留空：空串会盖掉 yml 默认值），并补到 README 和 `.env.example`。`ComposeEnvironmentTest` 会检查漏传和默认值不一致
 - 数据库变更只能新增 Flyway 迁移 `V{n}__描述.sql`，不要改已经执行过的迁移。`ddl-auto=validate`，改实体就要配迁移。
 - 构造器注入，不用 Lombok。
 - 给用户看的业务错误抛 `BusinessException`（消息会直接显示），找不到资源抛 `NotFoundException`。前台文案用英文，后台用中文。
