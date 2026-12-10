@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 51 个，含集成测试）
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 56 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
@@ -49,6 +49,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 - `common`：`BaseEntity`、`Money`（金额 ↔ 最小货币单位）、`Slugs`、`Formats`（模板里的 `@fmt`：前台 `dt` 用 UTC，后台 `adminDt` 用 `SHOP_TIMEZONE`，后台表头用 `${shopZone}` 标出时区）、`Countries`、异常
 - `user`：用户、登录（`ShopUserPrincipal`）、注册（邮箱已存在时和新注册返回完全相同的页面，防止探测哪些邮箱有账号）
 - `catalog`：分类、商品、SKU（`ProductVariant`）、图片；`CatalogService` 是前台只读查询，`ProductAdminService` 是后台写操作
+- 商品图片存储：`StorageService` 负责校验和事务同步（提交后才删文件、回滚时删掉刚传的），文件放在 `ImageStore`：`STORAGE_TYPE=local`（默认，`LocalImageStore`，`/uploads/...`，只适合单机）或 `s3`（`S3ImageStore`，AWS S3 / Cloudflare R2 / 任何 S3 兼容服务，配置在 `S3Settings`）。数据库里存的就是页面用的 URL（S3 是 `S3_PUBLIC_URL/uploads/...` 的完整地址），对象带一年的 immutable 缓存头。从本地切到 S3：带 `STORAGE_MIGRATE_LOCAL_UPLOADS=true` 启动一次（`LocalUploadsMigration`，可重复执行，本地文件保留作备份）。本地开发用 `docker compose up -d rustfs rustfs-init`（RustFS，S3 兼容；MinIO 已不再发布社区镜像）
 - `cart`：Session 购物车（只存 variantId → 数量），`CartService` 每次按数据库实时计价
 - Session 用 Spring Session JDBC 存在 PostgreSQL（`spring_session` 表，cookie 名 `SESSION`）：重启不丢、可多节点。有效期看 `spring.session.timeout`（不是 `server.servlet.session.timeout`）：新 session 2 小时，加购或登录后由 `config/SessionLifetime` 延到 7 天。带 POST 表单的页面（CSRF token）会给匿名访客建 session，所以 Thymeleaf 关了边渲染边输出（`produce-partial-output-while-processing: false`），否则渲染到一半才建 session 时响应已提交、cookie 写不出去。放进 session 的对象必须 `Serializable`。每个请求拿到的是自己反序列化的副本，同一浏览器的并发请求最后写入者胜出，不要在 session 对象上用锁做并发控制（要防重就靠数据库约束）。前台页头的购物车数量不会主动创建 session（`StoreModelAdvice.cartCount`）
 - `order`：订单、下单、状态流转、`OrderExpiryJob`（每分钟取消超时未付订单）
@@ -58,7 +59,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 
 模板：`templates/store`（英文）、`templates/admin`（中文）、`templates/payment`。样式：`static/css/store.css`、`static/css/admin.css`。
 脚本：`static/js/app.js`（前后台共用的渐进增强：图库、数量加减、防重复提交、`data-confirm`、`select[data-autosubmit]`、未保存提醒）；页面不开 JS 也必须能用。
-CSP（`SecurityConfig.CONTENT_SECURITY_POLICY`）只允许本站脚本和样式：模板里不能写 `<script>` 内联代码、`onclick`/`onchange` 等内联事件、`style="..."` 属性，行为放进 `app.js`、样式放进 CSS。图片允许任意 https 来源；表单提交只允许本站和 `checkout.stripe.com`。字体自托管在 `static/fonts/`（Archivo、Courier Prime）。
+CSP（`SecurityConfig.contentSecurityPolicy`）只允许本站脚本和样式：模板里不能写 `<script>` 内联代码、`onclick`/`onchange` 等内联事件、`style="..."` 属性，行为放进 `app.js`、样式放进 CSS。图片允许任意 https 来源（`S3_PUBLIC_URL` 是 http 时自动加上它的源，用于本地 RustFS）；表单提交只允许本站和 `checkout.stripe.com`。字体自托管在 `static/fonts/`（Archivo、Courier Prime）。
 数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）、`V3__order_stock_reserved.sql`（订单是否占着库存）、`V4__spring_session.sql`（session 表）、`V5__order_checkout_token.sql`（结账防重）、`V6__payment_refunded_amount.sql`（累计退款金额）、`V7__order_emails.sql`（邮件发件箱）。
 
 ## 前端设计
@@ -112,6 +113,5 @@ CSP（`SecurityConfig.CONTENT_SECURITY_POLICY`）只允许本站脚本和样式�
 ## 待办（按优先级）
 
 1. 用 Stripe 测试密钥验证真实支付流程（Checkout + webhook，见“当前状态”）
-2. 图片改存 S3 / R2 + CDN（替换 `StorageService`）
-3. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）
-4. 隐私政策、退换货政策页面，Cookie 提示
+2. Stripe Tax、多币种、优惠码（`orders.discount` 字段已预留）
+3. 隐私政策、退换货政策页面，Cookie 提示

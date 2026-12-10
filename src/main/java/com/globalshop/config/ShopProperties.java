@@ -28,7 +28,21 @@ public record ShopProperties(
     public record Admin(String email, String password) {
     }
 
-    public record Storage(String dir) {
+    /** type: local (files under dir, served at /uploads/) or s3 (see shop.storage.s3, {@code S3Settings}). */
+    public record Storage(String type, String dir) {
+
+        public Storage {
+            if (type == null || type.isBlank()) {
+                type = "local";
+            }
+            if (!type.equals("local") && !type.equals("s3")) {
+                throw new IllegalStateException("Unknown STORAGE_TYPE '" + type + "': use local or s3");
+            }
+        }
+
+        public boolean isS3() {
+            return type.equals("s3");
+        }
     }
 
     public record Payment(String provider, Stripe stripe) {

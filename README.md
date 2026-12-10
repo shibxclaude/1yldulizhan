@@ -77,6 +77,12 @@ SHOP_BASE_URL=https://shop.example.com
 | `MAIL_HOST` / `MAIL_PORT` | 无 / 587 | 发顾客邮件的 SMTP 服务器；不设置时邮件只写进日志，后台显示“未发送”。本地开发用 `docker compose up -d mailpit`，`MAIL_HOST=localhost MAIL_PORT=1025`，收件箱在 http://localhost:8025 |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | 无 | SMTP 账号；`MAIL_SMTP_AUTH`、`MAIL_STARTTLS` 默认 true，Mailpit 要设为 false |
 | `MAIL_FROM` / `MAIL_REPLY_TO` | no-reply@localhost / 无 | 发件地址（要用邮件服务商验证过的域名）和顾客回复时的地址 |
+| `STORAGE_TYPE` | local | 商品图片存放位置：`local`（`STORAGE_DIR` 目录，只适合单机）或 `s3`（S3 / R2 / 其他 S3 兼容存储） |
+| `S3_BUCKET` / `S3_REGION` | 无 / us-east-1 | 存储桶和区域；Cloudflare R2 的区域填 `auto` |
+| `S3_ENDPOINT` | 无 | AWS 留空；R2 填 `https://<账号ID>.r2.cloudflarestorage.com`；本地 RustFS 填 `http://localhost:9000` 并设 `S3_PATH_STYLE=true` |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 无 | 留空则用 AWS 默认凭证链（IAM 角色、`AWS_ACCESS_KEY_ID` 等）。只需要这个桶的读写删权限 |
+| `S3_PUBLIC_URL` | 无（s3 时必填） | 浏览器加载图片的地址：CDN 域名或公开桶地址，不带结尾斜杠；店铺是 https 时它也必须是 https |
+| `STORAGE_MIGRATE_LOCAL_UPLOADS` | false | 从本地切到 S3 时设为 true 启动一次：把 `/uploads/` 图片传到桶里并改写数据库地址，完成后删掉这个变量 |
 | `PAYMENT_PROVIDER` | 无（必填） | `mock` 或 `stripe`；不设置则拒绝启动；`SHOP_BASE_URL` 是 https 时不允许 mock |
 | `STORAGE_DIR` | ./data/uploads | 商品图片目录 |
 

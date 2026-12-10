@@ -2,17 +2,12 @@ package com.globalshop.catalog;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -20,19 +15,21 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.globalshop.common.BusinessException;
-import com.globalshop.config.ShopProperties;
 
-/** Stores uploaded product images on local disk and serves them under /uploads/. Swap for S3/OSS in production. */
+/**
+ * Validates uploaded product images and keeps the files in step with the database: a file is deleted only
+ * after the transaction that removed its row commits, and an upload is removed again if its transaction
+ * rolls back. Where files live is the active {@link ImageStore} (local disk or S3).
+ */
 @Service
 public class StorageService {
 
-    private static final Logger log = LoggerFactory.getLogger(StorageService.class);
     private static final Set<String> ALLOWED = Set.of("jpg", "jpeg", "png", "webp", "gif");
 
-    private final Path root;
+    private final ImageStore store;
 
-    public StorageService(ShopProperties props) {
-        this.root = Path.of(props.storage().dir()).toAbsolutePath().normalize();
+    public StorageService(ImageStore store) {
+        this.store = store;
     }
 
     public String storeImage(MultipartFile file) {
@@ -46,22 +43,20 @@ public class StorageService {
             throw new BusinessException("只支持 jpg / png / webp / gif 图片");
         }
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        String relative = "%d/%02d/%s.%s".formatted(today.getYear(), today.getMonthValue(), UUID.randomUUID(), ext);
-        Path target = root.resolve(relative).normalize();
+        String key = "%d/%02d/%s.%s".formatted(today.getYear(), today.getMonthValue(), UUID.randomUUID(), ext);
+        String url;
         try (InputStream in = file.getInputStream()) {
-            Files.createDirectories(target.getParent());
-            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to store file", e);
+            url = store.put(key, in, file.getSize(), contentType);
+        } catch (IOException | RuntimeException e) {
+            throw new BusinessException("图片保存失败，请稍后重试");
         }
-        String url = "/uploads/" + relative;
         // The image row is only written at commit; if the transaction rolls back, nothing points at the file.
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCompletion(int status) {
                     if (status != STATUS_COMMITTED) {
-                        deleteQuietly(url);
+                        store.deleteQuietly(url);
                     }
                 }
             });
@@ -72,33 +67,21 @@ public class StorageService {
     /**
      * Deletes a stored file once the current transaction has committed, so a rollback (or a failed
      * commit) never leaves an image row pointing at a missing file. Without a transaction it deletes now.
+     * External image URLs are left alone.
      */
     public void deleteAfterCommit(String url) {
+        if (!store.owns(url)) {
+            return;
+        }
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            deleteQuietly(url);
+            store.deleteQuietly(url);
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                deleteQuietly(url);
+                store.deleteQuietly(url);
             }
         });
-    }
-
-    /** Best-effort delete for files we stored ourselves. External URLs are ignored. */
-    void deleteQuietly(String url) {
-        if (url == null || !url.startsWith("/uploads/")) {
-            return;
-        }
-        Path target = root.resolve(url.substring("/uploads/".length())).normalize();
-        if (!target.startsWith(root)) {
-            return;
-        }
-        try {
-            Files.deleteIfExists(target);
-        } catch (IOException e) {
-            log.warn("Could not delete {}", target, e);
-        }
     }
 }

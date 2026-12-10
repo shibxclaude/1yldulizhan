@@ -1,5 +1,7 @@
 package com.globalshop.config;
 
+import java.net.URI;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -14,6 +16,7 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationFa
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 
+import com.globalshop.catalog.S3Settings;
 import com.globalshop.user.LoginAttempts;
 import com.globalshop.user.UserRepository;
 
@@ -22,23 +25,36 @@ public class SecurityConfig {
 
     /**
      * No inline scripts, inline event handlers or style attributes anywhere: behaviour lives in /js/app.js.
-     * Product images may come from any https CDN. Checkout forms redirect to Stripe, which form-action covers.
+     * Product images may come from any https CDN (plus an http image bucket in local development, e.g. MinIO).
+     * Checkout forms redirect to Stripe, which form-action covers.
      */
-    static final String CONTENT_SECURITY_POLICY = String.join("; ",
+    static String contentSecurityPolicy(String extraImageOrigin) {
+        return String.join("; ",
             "default-src 'self'",
             "script-src 'self'",
             "style-src 'self'",
-            "img-src 'self' https: data:",
+            "img-src 'self' https: data:" + (extraImageOrigin == null ? "" : " " + extraImageOrigin),
             "font-src 'self'",
             "connect-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self' https://checkout.stripe.com",
             "frame-ancestors 'none'");
+    }
+
+    /** Origin of an http S3_PUBLIC_URL (local MinIO); https ones are already allowed by "https:". */
+    static String httpImageOrigin(ShopProperties props, S3Settings s3) {
+        if (!props.storage().isS3() || s3.publicUrl() == null || !s3.publicUrl().startsWith("http://")) {
+            return null;
+        }
+        URI uri = URI.create(s3.publicUrl());
+        return uri.getScheme() + "://" + uri.getAuthority();
+    }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, LoginAttempts loginAttempts)
-            throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, LoginAttempts loginAttempts,
+                                            ShopProperties props, S3Settings s3) throws Exception {
+        String csp = contentSecurityPolicy(httpImageOrigin(props, s3));
         http
                 .addFilterAfter(new AccountRevalidationFilter(users), SecurityContextHolderFilter.class)
                 .addFilterBefore(new LoginThrottleFilter(loginAttempts), UsernamePasswordAuthenticationFilter.class)
@@ -59,7 +75,7 @@ public class SecurityConfig {
                 // Payment providers call webhooks without a CSRF token; they are authenticated by signature instead.
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/payment/webhook/**"))
                 .headers(headers -> headers
-                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                        .contentSecurityPolicy(c -> c.policyDirectives(csp))
                         .frameOptions(frame -> frame.deny())
                         .referrerPolicy(ref -> ref.policy(
                                 org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)));

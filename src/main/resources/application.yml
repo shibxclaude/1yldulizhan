@@ -86,7 +86,24 @@ shop:
     email: ${ADMIN_EMAIL:admin@example.com}
     password: ${ADMIN_PASSWORD:}
   storage:
+    # local: files in dir, served at /uploads/ (one server only). s3: S3 / R2 / MinIO bucket, served by its public URL / CDN.
+    type: ${STORAGE_TYPE:local}
     dir: ${STORAGE_DIR:./data/uploads}
+    # One-off: with type s3, copy every /uploads/ image to the bucket at startup and rewrite the URLs.
+    migrate-local-uploads: ${STORAGE_MIGRATE_LOCAL_UPLOADS:false}
+    s3:
+      bucket: ${S3_BUCKET:}
+      region: ${S3_REGION:us-east-1}
+      # Empty for AWS; R2: https://<account-id>.r2.cloudflarestorage.com ; local MinIO: http://localhost:9000
+      endpoint: ${S3_ENDPOINT:}
+      # Empty: the AWS default credentials chain (IAM role, AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY, ~/.aws)
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      # Where browsers load images from: CDN domain or public bucket URL. Must be https on an https shop.
+      public-url: ${S3_PUBLIC_URL:}
+      key-prefix: ${S3_KEY_PREFIX:uploads/}
+      # MinIO needs path-style URLs
+      path-style: ${S3_PATH_STYLE:false}
   mail:
     # Sender of customer emails (display name is shop.name). Use an address your SMTP provider has verified.
     from: ${MAIL_FROM:no-reply@localhost}

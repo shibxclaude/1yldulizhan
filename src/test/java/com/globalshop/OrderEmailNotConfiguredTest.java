@@ -41,7 +41,11 @@ class OrderEmailNotConfiguredTest extends PostgresIntegrationTest {
         paymentService.handlePaymentSucceeded(p.getProviderSessionId(), "pi_nomail",
                 Money.toMinorUnits(p.getAmount(), p.getCurrency()), p.getCurrency());
 
-        job.run();
+        // Other test classes leave queued emails behind; each run handles a batch, oldest first.
+        for (int i = 0; i < 20 && "PENDING".equals(jdbc.queryForObject(
+                "select status from order_emails where order_id = ?", String.class, o.getId())); i++) {
+            job.run();
+        }
 
         var row = jdbc.queryForMap("select status, last_error from order_emails where order_id = ?", o.getId());
         assertThat(row.get("status")).isEqualTo("SKIPPED");

@@ -66,8 +66,8 @@ class ImageStorageTest {
     }
 
     private StorageService storage() {
-        return new StorageService(new ShopProperties("Shop", "http://localhost", "USD", null, null, null,
-                new ShopProperties.Storage(dir.toString()), new ShopProperties.Payment("mock", null), null));
+        return new StorageService(new LocalImageStore(new ShopProperties("Shop", "http://localhost", "USD", null, null, null,
+                new ShopProperties.Storage("local", dir.toString()), new ShopProperties.Payment("mock", null), null)));
     }
 
     private static MockMultipartFile png() {

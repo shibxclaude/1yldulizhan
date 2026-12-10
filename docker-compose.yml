@@ -25,6 +25,43 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  # Local S3-compatible storage for product images (STORAGE_TYPE=s3). Not started by a plain "up";
+  # run: docker compose up -d rustfs rustfs-init   → bucket "shop-images", publicly readable at
+  # http://localhost:9000/shop-images/... Credentials are for local use only.
+  rustfs:
+    image: rustfs/rustfs:latest
+    profiles: ["dev"]
+    environment:
+      RUSTFS_ACCESS_KEY: shop-dev
+      RUSTFS_SECRET_KEY: shop-dev-secret
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - s3data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9000/health || wget -qO- http://localhost:9000/health"]
+      interval: 3s
+      retries: 20
+
+  # Creates the bucket and allows anonymous reads (what a CDN-fronted public bucket looks like). Idempotent.
+  rustfs-init:
+    image: amazon/aws-cli:latest
+    profiles: ["dev"]
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: shop-dev
+      AWS_SECRET_ACCESS_KEY: shop-dev-secret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        aws --endpoint-url http://rustfs:9000 s3api head-bucket --bucket shop-images 2>/dev/null
+        || aws --endpoint-url http://rustfs:9000 s3api create-bucket --bucket shop-images;
+        aws --endpoint-url http://rustfs:9000 s3api put-bucket-policy --bucket shop-images --policy
+        '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::shop-images/*"]}]}'
+
   app:
     build: .
     depends_on:
@@ -42,6 +79,16 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STORAGE_DIR: /data/uploads
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      STORAGE_MIGRATE_LOCAL_UPLOADS: ${STORAGE_MIGRATE_LOCAL_UPLOADS:-false}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
+      S3_KEY_PREFIX: ${S3_KEY_PREFIX:-uploads/}
+      S3_PATH_STYLE: ${S3_PATH_STYLE:-false}
       # Empty MAIL_HOST: emails are only logged. Inside compose, Mailpit is MAIL_HOST=mailpit MAIL_PORT=1025.
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -55,5 +102,6 @@ services:
       - uploads:/data/uploads
 
 volumes:
+  s3data:
   pgdata:
   uploads:
