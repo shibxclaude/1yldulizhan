@@ -169,6 +169,16 @@ components:
     textColor: "{colors.text}"
     rounded: "0px"
     padding: "12px 12px 0"
+  policy-sheet:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.text}"
+    rounded: "0px"
+    padding: "48px"
+  cookie-note:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.text}"
+    rounded: "0px"
+    padding: "16px"
   drawer-nav-item:
     backgroundColor: "transparent"
     textColor: "{colors.on-steel}"

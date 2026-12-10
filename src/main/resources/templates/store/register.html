@@ -24,6 +24,8 @@
                 <span class="err" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
             </label>
             <button type="submit" class="btn wide" data-busy="Creating account…">Create account</button>
+            <p class="policy-links">We use your email for your orders and account, never for marketing.
+                <a th:href="@{/privacy}">Privacy policy</a></p>
         </form>
         <p class="alt">Already registered? <a th:href="@{/login}">Sign in</a></p>
     </div>

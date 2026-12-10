@@ -78,6 +78,8 @@
                     <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
                     <span>You'll be redirected to our secure payment page. Your items are reserved for 30 minutes.</span>
                 </p>
+                <p class="policy-links">Returns within <th:block th:text="${returnWindowDays}">30</th:block> days of delivery.
+                    <a th:href="@{/returns}">Returns policy</a> · <a th:href="@{/privacy}">Privacy policy</a></p>
             </div>
         </form>
 

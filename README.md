@@ -77,6 +77,8 @@ SHOP_BASE_URL=https://shop.example.com
 | `MAIL_HOST` / `MAIL_PORT` | 无 / 587 | 发顾客邮件的 SMTP 服务器；不设置时邮件只写进日志，后台显示“未发送”。本地开发用 `docker compose up -d mailpit`，`MAIL_HOST=localhost MAIL_PORT=1025`，收件箱在 http://localhost:8025 |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | 无 | SMTP 账号；`MAIL_SMTP_AUTH`、`MAIL_STARTTLS` 默认 true，Mailpit 要设为 false |
 | `MAIL_FROM` / `MAIL_REPLY_TO` | no-reply@localhost / 无 | 发件地址（要用邮件服务商验证过的域名）和顾客回复时的地址 |
+| `SHOP_SUPPORT_EMAIL` | 无（退回到 `MAIL_REPLY_TO`） | 退换货、取消订单、隐私请求的联系邮箱，显示在 `/returns`、`/privacy` 和页脚；都没设时页面改为“回复订单邮件” |
+| `RETURN_WINDOW_DAYS` | 30 | 收货后可退货的天数（14–365，欧盟法定无理由撤回期是 14 天），显示在退换货政策、商品页和结账页 |
 | `STORAGE_TYPE` | local | 商品图片存放位置：`local`（`STORAGE_DIR` 目录，只适合单机）或 `s3`（S3 / R2 / 其他 S3 兼容存储） |
 | `S3_BUCKET` / `S3_REGION` | 无 / us-east-1 | 存储桶和区域；Cloudflare R2 的区域填 `auto` |
 | `S3_ENDPOINT` | 无 | AWS 留空；R2 填 `https://<账号ID>.r2.cloudflarestorage.com`；本地 RustFS 填 `http://localhost:9000` 并设 `S3_PATH_STYLE=true` |

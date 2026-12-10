@@ -723,6 +723,51 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--color-warning); background: var(--color-warning-tint); border: 1.5px dashed var(--color-warning); padding: var(--space-2) var(--space-3);
 }
 
+/* ---------- policy pages (returns, privacy): a long document typed onto one sheet ---------- */
+.policy-head { display: grid; gap: var(--space-2); padding: var(--space-7) 0 var(--space-5); }
+.policy-head .updated { font-family: var(--font-label); font-size: 0.875rem; color: var(--color-text-muted); }
+.policy-sheet {
+  background: var(--color-sheet); border: 1px solid var(--color-rule); box-shadow: var(--shadow-sheet);
+  padding: var(--space-6) var(--space-5);
+}
+@media (min-width: 720px) { .policy-sheet { padding: var(--space-7); } }
+.policy-sheet > * { max-width: 68ch; }
+.policy-sheet section { margin-top: var(--space-7); }
+.policy-sheet h2 { font-size: var(--text-subhead); margin-bottom: var(--space-3); }
+.policy-sheet p, .policy-sheet ul { margin: 0 0 var(--space-3); }
+.policy-sheet ul { padding-left: 1.25em; }
+.policy-sheet li + li { margin-top: var(--space-2); }
+.policy-sheet .lede { font-size: var(--text-subhead); }
+.policy-sheet .facts { margin: var(--space-4) 0; }
+.policy-sheet .facts.terms { margin-top: 0; }
+.policy-sheet .facts dd .muted { display: block; margin-top: var(--space-1); font-size: 0.875rem; }
+.policy-sheet .facts.cookies dt { color: var(--color-text); font-weight: 700; overflow-wrap: anywhere; }
+@media (min-width: 560px) { .policy-sheet .facts div { grid-template-columns: 160px 1fr; } }
+.policy-toc { margin-top: var(--space-5); padding: var(--space-4) 0; border-block: 1px solid var(--color-rule); }
+.policy-toc ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: 0.9375rem; }
+.policy-toc li + li { margin-top: 0; }
+.policy-sheet .policy-foot { margin: var(--space-7) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--color-rule); font-size: 0.9375rem; }
+.policy-links { margin: 0; font-size: 0.8125rem; color: var(--color-text-muted); }
+.policy-links a { color: var(--color-text); }
+
+/* ---------- cookie notice: a slip pinned to the bottom of the viewport until dismissed ---------- */
+.cookie-note {
+  position: fixed; z-index: 30; inset: auto 0 0 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4);
+  background: var(--color-sheet); color: var(--color-text); border-top: 1px solid var(--color-rule); box-shadow: var(--shadow-lift);
+  padding: var(--space-4) var(--gutter) calc(var(--space-4) + env(safe-area-inset-bottom));
+  font-size: 0.875rem;
+}
+.cookie-note p { margin: 0; flex: 1 1 12rem; }
+.cookie-note a { font-weight: 600; }
+@media (min-width: 720px) {
+  .cookie-note { inset: auto var(--gutter) var(--space-4) auto; max-width: 30rem; border: 1px solid var(--color-rule); padding: var(--space-4); }
+}
+/* Keep the page's end and focused fields clear of the notice while it shows. */
+html:has(.cookie-note) { scroll-padding-bottom: 8rem; }
+body:has(> .cookie-note) .site-foot { padding-bottom: calc(var(--space-6) + 8rem + env(safe-area-inset-bottom)); }
+@media (min-width: 720px) { body:has(> .cookie-note) .site-foot { padding-bottom: calc(var(--space-6) + 8rem); } }
+
 /* ---------- footer: cabinet base ---------- */
 .site-foot { background: var(--color-steel); color: var(--color-on-steel); margin-top: var(--space-8); padding: var(--space-7) 0 calc(var(--space-6) + env(safe-area-inset-bottom)); }
 .site-foot .cols { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }

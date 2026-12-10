@@ -90,10 +90,16 @@
 
                 <button type="submit" class="btn wide" th:if="${product.inStock}" data-busy="Adding…">Add to cart</button>
                 <button type="button" class="btn wide" th:unless="${product.inStock}" disabled>Sold out</button>
+                <div class="stack">
                 <p class="pay-note">
                     <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
                     <span>Secure checkout with cards, Apple Pay and Google Pay. Taxes and duties may apply depending on your country.</span>
                 </p>
+                <p class="pay-note">
+                    <svg class="icon" aria-hidden="true"><use href="#i-return"/></svg>
+                    <span><th:block th:text="${returnWindowDays}">30</th:block>-day returns. <a th:href="@{/returns}">Returns policy</a></span>
+                </p>
+                </div>
             </form>
 
             <section class="notes" th:if="${product.description}" aria-labelledby="notes-title">

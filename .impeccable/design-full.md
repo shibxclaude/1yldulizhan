@@ -169,6 +169,16 @@ components:
     textColor: "{colors.text}"
     rounded: "0px"
     padding: "12px 12px 0"
+  policy-sheet:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.text}"
+    rounded: "0px"
+    padding: "48px"
+  cookie-note:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.text}"
+    rounded: "0px"
+    padding: "16px"
   drawer-nav-item:
     backgroundColor: "transparent"
     textColor: "{colors.on-steel}"
@@ -353,6 +363,9 @@ Checkout progress: three equal segments with a 3px top rule and a typed numeral 
 
 ### Slip and Ledger
 The order summary is a sheet slip of typed rows closed by a 1.5px ink total rule; dashed rules separate groups. Order history is a ledger table with typed heads and money, reflowing to two-column rows under 600px.
+
+### Policy Sheet and Cookie Note
+Long documents (returns, privacy) are typed onto one white sheet on the board: hairline edge, sheet shadow, no radius, 48px inside (32px/24px on phones), text held to 68ch. Key terms open the sheet as a facts list (mono labels, sans values, numbers typed). Sections are separated by 48px, never by cards. The cookie note is a slip of the same paper pinned to the viewport bottom: full width with a top rule on phones, a 30rem slip at the bottom right from 720px, lift shadow, one secondary "Dismiss" button. While it shows, the footer and scroll padding reserve room so it never hides the page's end or a focused field.
 
 ### Alerts
 Typed slips: a 1px current-colour border on a tinted ground, led by a Courier Prime 700 tag (NOTE, OK, INFO). Admin alerts are the same tinted box without the typed tag.

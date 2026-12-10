@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{store/fragments :: head('Returns & refunds', ${returnWindowDays} + '-day returns: how to return an item, who pays return shipping, and when you get your refund.')}"></head>
+<body>
+<header th:replace="~{store/fragments :: header}"></header>
+
+<main id="main" class="wrap narrow policy">
+    <div class="policy-head">
+        <h1>Returns &amp; refunds</h1>
+        <p class="updated">Last updated 9 Dec 2026</p>
+    </div>
+
+    <article class="policy-sheet">
+        <dl class="facts terms">
+            <div><dt>Return window</dt><dd><span class="typed" th:text="${returnWindowDays}">30</span> days from delivery</dd></div>
+            <div><dt>Condition</dt><dd>Unused, in the original packaging, with tags attached</dd></div>
+            <div><dt>Return shipping</dt><dd>Paid by you, unless the item is faulty or we sent the wrong one</dd></div>
+            <div><dt>Refund</dt><dd>To your original payment method, within <span class="typed">14</span> days of the return reaching us</dd></div>
+        </dl>
+
+        <section aria-labelledby="start">
+            <h2 id="start">Start a return</h2>
+            <p th:if="${supportEmail}">Email <a th:href="'mailto:' + ${supportEmail}" th:text="${supportEmail}" translate="no">support@example.com</a>
+                within <th:block th:text="${returnWindowDays}">30</th:block> days of delivery. Include your order number and the items you're sending back.</p>
+            <p th:unless="${supportEmail}">Reply to your order confirmation email within <th:block th:text="${returnWindowDays}">30</th:block> days of delivery.
+                Include your order number and the items you're sending back.</p>
+            <p>We'll reply with the return address and anything else you need. Please wait for our reply before sending
+                the parcel, so we can match it to your order.</p>
+            <p>You can return part of an order. Items need to be unused, in their original packaging and with any tags still attached.</p>
+        </section>
+
+        <section aria-labelledby="shipping">
+            <h2 id="shipping">Return shipping</h2>
+            <p>You arrange and pay for the return shipping. We recommend a tracked service, and keeping the tracking
+                number until your refund arrives.</p>
+            <p>If the item arrived faulty or damaged, or we sent the wrong item, we pay for the return. See
+                <a href="#faulty">Faulty or wrong items</a>.</p>
+        </section>
+
+        <section aria-labelledby="refunds">
+            <h2 id="refunds">Refunds</h2>
+            <p>Once the return reaches us and we've checked it, we refund the price of the returned items to the payment
+                method you used. If you return the whole order, we also refund the original standard shipping charge.
+                We send the refund within 14 days of receiving the return.</p>
+            <p>Your bank or card issuer may take a few more business days to show the refund on your statement.</p>
+        </section>
+
+        <section aria-labelledby="faulty">
+            <h2 id="faulty">Faulty or wrong items</h2>
+            <p>If something arrives faulty or damaged, or isn't what you ordered, contact us with your order number and a
+                photo. We'll arrange the return at our cost and send a replacement or a full refund, whichever you prefer.</p>
+            <p>This doesn't affect your legal rights for faulty goods where you live.</p>
+        </section>
+
+        <section aria-labelledby="exchanges">
+            <h2 id="exchanges">Exchanges</h2>
+            <p>We don't swap items directly. To change a size or colour, return the item for a refund and place a new order.</p>
+        </section>
+
+        <section aria-labelledby="cancel">
+            <h2 id="cancel">Cancelling an order</h2>
+            <p>Before you pay, you can cancel from your order page. Unpaid orders are also cancelled automatically after a
+                short time, and the items go back on sale.</p>
+            <p>After you've paid but before we ship, contact us and we'll cancel the order and refund it in full. Once an
+                order has shipped, return it as described above.</p>
+        </section>
+
+        <section aria-labelledby="eu">
+            <h2 id="eu">EU and UK customers</h2>
+            <p>You have a legal right to withdraw from an online purchase within 14 days of delivery without giving a
+                reason. Our <th:block th:text="${returnWindowDays}">30</th:block>-day window includes and extends that right.</p>
+        </section>
+
+        <p class="policy-foot">How we handle your personal data is in our <a th:href="@{/privacy}">privacy policy</a>.</p>
+    </article>
+</main>
+
+<footer th:replace="~{store/fragments :: footer}"></footer>
+</body>
+</html>

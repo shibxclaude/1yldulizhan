@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{store/fragments :: head('Privacy policy', 'What personal data we collect, why, who we share it with, the cookies we use, and your rights.')}"></head>
+<body>
+<header th:replace="~{store/fragments :: header}"></header>
+
+<main id="main" class="wrap narrow policy">
+    <div class="policy-head">
+        <h1>Privacy policy</h1>
+        <p class="updated">Last updated 9 Dec 2026</p>
+    </div>
+
+    <article class="policy-sheet">
+        <p class="lede"><th:block th:text="${shopName}">Shop</th:block> runs this store. This page explains what personal
+            data we collect when you shop with us, what we do with it, and how to ask us to see, correct or delete it.</p>
+
+        <nav class="policy-toc" aria-label="On this page">
+            <ul>
+                <li><a href="#collect">What we collect</a></li>
+                <li><a href="#use">How we use it</a></li>
+                <li><a href="#share">Who we share it with</a></li>
+                <li><a href="#keep">How long we keep it</a></li>
+                <li><a href="#cookies">Cookies</a></li>
+                <li><a href="#rights">Your rights</a></li>
+            </ul>
+        </nav>
+
+        <section aria-labelledby="collect">
+            <h2 id="collect">What we collect</h2>
+            <ul>
+                <li><strong>When you order:</strong> your name, email address, phone number, shipping address, any order
+                    note, and what you bought.</li>
+                <li><strong>If you create an account:</strong> your email address, your name if you give it, and your
+                    password, which we store only in hashed form, so we can't read it.</li>
+                <li><strong>When you pay:</strong> you enter your card details on our payment provider's secure page, not
+                    on ours. We receive the payment status, amount and a reference, never your full card number.</li>
+                <li><strong>When you sign in:</strong> to stop password guessing, we count failed attempts per email
+                    address and per IP address for 15 minutes.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="use">
+            <h2 id="use">How we use it</h2>
+            <ul>
+                <li>To process, ship and support your order, including returns and refunds. This is needed to fulfil our
+                    contract with you.</li>
+                <li>To email you about your order: a confirmation when you pay and a notice when it ships. We don't send
+                    marketing emails.</li>
+                <li>To keep the store and your account secure and to prevent fraud. This is our legitimate interest.</li>
+                <li>To keep the tax and accounting records the law requires.</li>
+            </ul>
+            <p>We don't sell your personal data, and we don't use it for advertising.</p>
+        </section>
+
+        <section aria-labelledby="share">
+            <h2 id="share">Who we share it with</h2>
+            <p>Only the service providers we need to run the store, each limited to what its job requires:</p>
+            <ul>
+                <li><strong>Payment provider</strong> (Stripe): takes your payment and checks it for fraud.</li>
+                <li><strong>Shipping carriers:</strong> your name, address and phone number, to deliver your order.</li>
+                <li><strong>Email delivery and hosting providers:</strong> to send order emails and run this website.</li>
+            </ul>
+            <p>Some of these providers process data outside your country. We only use providers that are bound to
+                protect it as data protection law requires. We also disclose data when the law obliges us to.</p>
+        </section>
+
+        <section aria-labelledby="keep">
+            <h2 id="keep">How long we keep it</h2>
+            <ul>
+                <li><strong>Orders:</strong> as long as tax and accounting law requires us to keep sales records.</li>
+                <li><strong>Accounts:</strong> until you ask us to close yours. Orders you placed stay in our sales records as above.</li>
+                <li><strong>Failed sign-in counts:</strong> 15 minutes.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="cookies">
+            <h2 id="cookies">Cookies</h2>
+            <p>We only use cookies that the store needs to work. We don't use analytics, tracking or advertising cookies,
+                so there's nothing to opt out of.</p>
+            <dl class="facts cookies">
+                <div>
+                    <dt translate="no">SESSION</dt>
+                    <dd>Keeps your cart and sign-in, and protects forms against forgery.
+                        <span class="muted">Expires after 2 hours without activity, or 7 days once you add to your cart or sign in.</span></dd>
+                </div>
+                <div>
+                    <dt translate="no">cookie_notice</dt>
+                    <dd>Remembers that you dismissed the cookie notice. <span class="muted">Expires after 1 year.</span></dd>
+                </div>
+            </dl>
+            <p>When you pay, our payment provider's checkout page sets its own cookies to process the payment and prevent
+                fraud. Its privacy policy covers those.</p>
+        </section>
+
+        <section aria-labelledby="rights">
+            <h2 id="rights">Your rights</h2>
+            <p>Depending on where you live, including the EU, the UK and California, you can ask us to:</p>
+            <ul>
+                <li>tell you what personal data we hold about you and send you a copy,</li>
+                <li>correct it,</li>
+                <li>delete it, unless we have to keep it by law,</li>
+                <li>stop or restrict using it.</li>
+            </ul>
+            <p th:if="${supportEmail}">To make a request, email <a th:href="'mailto:' + ${supportEmail}" th:text="${supportEmail}" translate="no">support@example.com</a>
+                from the address you shop with. We reply within one month.</p>
+            <p th:unless="${supportEmail}">To make a request, reply to any order email from us, from the address you shop
+                with. We reply within one month.</p>
+            <p>You can also complain to your local data protection authority.</p>
+        </section>
+
+        <section aria-labelledby="changes">
+            <h2 id="changes">Children and changes</h2>
+            <p>This store isn't meant for children under 16, and we don't knowingly collect their data. If we change this
+                policy, we'll update it here and change the date at the top.</p>
+        </section>
+
+        <p class="policy-foot">Returns, refunds and cancellations are covered in our <a th:href="@{/returns}">returns policy</a>.</p>
+    </article>
+</main>
+
+<footer th:replace="~{store/fragments :: footer}"></footer>
+</body>
+</html>

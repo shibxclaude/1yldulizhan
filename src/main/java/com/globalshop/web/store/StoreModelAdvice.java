@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import com.globalshop.cart.Cart;
 import com.globalshop.catalog.CatalogService;
 import com.globalshop.catalog.Category;
+import com.globalshop.config.PolicySettings;
 import com.globalshop.config.ShopProperties;
+import com.globalshop.notify.MailSettings;
 import com.globalshop.user.ShopUserPrincipal;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,12 +24,40 @@ public class StoreModelAdvice {
 
     private final ShopProperties props;
     private final CatalogService catalog;
+    private final PolicySettings policies;
+    private final MailSettings mail;
     /** Session attribute under which the session-scoped "cart" bean is stored. */
     private static final String CART_ATTRIBUTE = ScopedProxyUtils.getTargetBeanName("cart");
 
-    public StoreModelAdvice(ShopProperties props, CatalogService catalog) {
+    public StoreModelAdvice(ShopProperties props, CatalogService catalog, PolicySettings policies, MailSettings mail) {
         this.props = props;
         this.catalog = catalog;
+        this.policies = policies;
+        this.mail = mail;
+    }
+
+    @ModelAttribute("returnWindowDays")
+    public int returnWindowDays() {
+        return policies.returnWindowDays();
+    }
+
+    /** Customer contact address for returns, cancellations and privacy requests; null if none is configured. */
+    @ModelAttribute("supportEmail")
+    public String supportEmail() {
+        return policies.supportEmail() != null ? policies.supportEmail() : mail.replyTo();
+    }
+
+    /** The informational cookie notice shows until the visitor dismisses it (see {@link PolicyController}). */
+    @ModelAttribute("showCookieNotice")
+    public boolean showCookieNotice(HttpServletRequest request) {
+        return !PolicyController.noticeDismissed(request);
+    }
+
+    /** Path and query of this page, so dismissing the cookie notice without JavaScript comes back here. */
+    @ModelAttribute("requestPath")
+    public String requestPath(HttpServletRequest request) {
+        String query = request.getQueryString();
+        return request.getRequestURI() + (query == null ? "" : "?" + query);
     }
 
     @ModelAttribute("shopName")

@@ -23,6 +23,7 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="1"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-return" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
     <!-- store mark: a specimen sheet with its label -->
     <symbol id="i-mark" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="0.5"/><path d="M8 6.5h8v7H8z"/><path d="M11 17h6"/></symbol>
 </svg>
@@ -88,7 +89,9 @@
 
 <div th:fragment="flash" class="flash" role="status" aria-live="polite"><div class="alert error" th:if="${error}" th:text="${error}"></div><div class="alert ok" th:if="${message}" th:text="${message}"></div></div>
 
-<footer th:fragment="footer" class="site-foot">
+<!--/* Footer plus, until dismissed, the cookie notice (fixed to the bottom of the viewport). */-->
+<th:block th:fragment="footer">
+<footer class="site-foot">
     <div class="wrap">
         <div class="cols">
             <div>
@@ -112,6 +115,15 @@
                 </ul>
             </div>
             <div>
+                <h2>Help</h2>
+                <ul>
+                    <li><a th:href="@{/returns}">Returns &amp; refunds</a></li>
+                    <li><a th:href="@{/privacy}">Privacy policy</a></li>
+                    <li><a th:href="@{/privacy#cookies}">Cookies</a></li>
+                    <li th:if="${supportEmail}"><a th:href="'mailto:' + ${supportEmail}" th:text="${supportEmail}" translate="no">support@example.com</a></li>
+                </ul>
+            </div>
+            <div>
                 <h2>Payments</h2>
                 <p>Cards, Apple Pay and Google Pay via our secure checkout.</p>
             </div>
@@ -122,6 +134,15 @@
         </div>
     </div>
 </footer>
+<aside class="cookie-note" th:if="${showCookieNotice}" aria-label="Cookie notice" data-cookie-note>
+    <p>We only use cookies needed for your cart, sign-in and security, never for tracking.
+        <a th:href="@{/privacy#cookies}">Cookie details</a></p>
+    <form th:action="@{/cookie-notice}" method="get">
+        <input type="hidden" name="next" th:value="${requestPath}">
+        <button type="submit" class="btn small secondary">Dismiss</button>
+    </form>
+</aside>
+</th:block>
 
 <!--/* A product as a mounted specimen. quick=true adds a working add-to-cart for single-option products. */-->
 <article th:fragment="card(p, quick)" class="specimen" th:classappend="${!p.inStock} ? 'sold-out'">

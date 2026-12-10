@@ -104,6 +104,12 @@ shop:
       key-prefix: ${S3_KEY_PREFIX:uploads/}
       # MinIO needs path-style URLs
       path-style: ${S3_PATH_STYLE:false}
+  policies:
+    # Shown on /returns and /privacy and in the footer: where customers send returns, cancellations and privacy
+    # requests. Falls back to MAIL_REPLY_TO.
+    support-email: ${SHOP_SUPPORT_EMAIL:}
+    # Days after delivery an item can be returned (14 to 365; the EU right of withdrawal is 14)
+    return-window-days: ${RETURN_WINDOW_DAYS:30}
   mail:
     # Sender of customer emails (display name is shop.name). Use an address your SMTP provider has verified.
     from: ${MAIL_FROM:no-reply@localhost}

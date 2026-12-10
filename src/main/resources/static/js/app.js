@@ -85,6 +85,18 @@
   var firstInvalid = document.querySelector('[aria-invalid="true"]');
   if (firstInvalid) firstInvalid.focus();
 
+  // Cookie notice: dismiss in place. Without JS the GET form sets the same cookie server-side and comes back.
+  document.querySelectorAll('[data-cookie-note] form').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      document.cookie = 'cookie_notice=dismissed; Max-Age=31536000; Path=/; SameSite=Lax' +
+        (location.protocol === 'https:' ? '; Secure' : '');
+      var main = document.getElementById('main');
+      form.closest('[data-cookie-note]').remove();
+      if (main) { main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }
+    });
+  });
+
   // Close the mobile search panel with Escape.
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
