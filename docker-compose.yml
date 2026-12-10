@@ -113,6 +113,38 @@ services:
     volumes:
       - uploads:/data/uploads
 
+  # Daily database backup (plus local images), see backup/backup.sh and README "备份与恢复".
+  # Started by a plain "docker compose up -d"; files land in BACKUP_DIR (default ./backups) on the host.
+  backup:
+    build: ./backup
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: shop
+      PGUSER: shop
+      PGPASSWORD: ${DB_PASSWORD:-shop}
+      TZ: ${SHOP_TIMEZONE:-Asia/Shanghai}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-shop-backups/}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-us-east-1}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - uploads:/uploads
+    healthcheck:
+      # Unhealthy when the last good backup is more than 26 hours old.
+      test: ["CMD-SHELL", "test $$(( $$(date +%s) - $$(cat /backups/.last-success 2>/dev/null || echo 0) )) -lt 93600"]
+      interval: 10m
+      start_period: 10m
+
 volumes:
   s3data:
   pgdata:

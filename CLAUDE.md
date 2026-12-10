@@ -56,6 +56,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 - `notify`：顾客邮件（付款后订单确认、首次发货通知）。状态变化时 `OrderEmails.enqueue` 在同一事务里写 `order_emails` 发件箱（每单每种只有一条），`OrderEmailJob` 每 15 秒用 `for update skip locked` 逐封认领、发送、记结果，失败按 1m/5m/30m/2h/6h 重试后标为失败（概览会提示，订单详情可重新发送）。正文 `templates/mail/order.html`（英文、内联样式），纯文本版在 `OrderEmailComposer`。没设 `MAIL_HOST` 时只写日志、标为“未发送”。本地 `docker compose up -d mailpit`，收件箱 http://localhost:8025
 - 政策页（`web/store/PolicyController`）：`/returns` 退换货（期限 `RETURN_WINDOW_DAYS`，默认 30 天；无理由退货运费顾客付，质量问题/发错货店铺付）、`/privacy` 隐私政策（含 `#cookies` Cookie 清单）。联系邮箱 `SHOP_SUPPORT_EMAIL`，没设时用 `MAIL_REPLY_TO`。配置在 `config/PolicySettings`。政策文字是承诺，改业务规则（新增 cookie、加营销邮件、改退款方式）时要同步改页面和“Last updated”日期；上线前请法务过一遍
 - Cookie 提示：只用必要 cookie，所以是告知型（没有同意/拒绝）。没有 `cookie_notice` cookie 时页脚片段渲染底部提示条；“Dismiss” 是 GET 表单（`/cookie-notice?next=`，不建 session、只接受本站路径），`app.js` 有 JS 时直接写 cookie 不刷新。以后加统计/广告 cookie 必须先改成征求同意，并更新隐私政策的 Cookie 一节
+- 备份：compose 的 `backup` 服务（`backup/Dockerfile`、`backup.sh`、`restore.sh`，镜像基于 postgres:19，版本跟数据库一致）每天 `pg_dump` 到 `BACKUP_DIR`，可选复制到异地桶、请求监控地址；用法见 README“备份与恢复”。升级 PostgreSQL 大版本时两处镜像一起改
 - `payment`：`PaymentGateway` 抽象，Stripe / Mock 两个实现，webhook 签名校验与处理
 - `web/store` 前台控制器，`web/admin` 后台控制器，`web/payment` webhook 和 mock 支付页
 

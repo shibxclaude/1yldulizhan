@@ -87,6 +87,32 @@ SHOP_BASE_URL=https://shop.example.com
 | `STORAGE_MIGRATE_LOCAL_UPLOADS` | false | 从本地切到 S3 时设为 true 启动一次：把 `/uploads/` 图片传到桶里并改写数据库地址，完成后删掉这个变量 |
 | `PAYMENT_PROVIDER` | 无（必填） | `mock` 或 `stripe`；不设置则拒绝启动；`SHOP_BASE_URL` 是 https 时不允许 mock |
 | `STORAGE_DIR` | ./data/uploads | 商品图片目录 |
+| `BACKUP_TIME` / `BACKUP_KEEP_DAYS` | 03:00 / 14 | 每天几点备份（按 `SHOP_TIMEZONE`）、本机保留几天 |
+| `BACKUP_DIR` | ./backups | 备份文件放在宿主机的哪个目录 |
+| `BACKUP_S3_BUCKET` 等 | 无 | 异地备份：`BACKUP_S3_BUCKET`、`BACKUP_S3_PREFIX`（默认 `shop-backups/`）、`BACKUP_S3_ENDPOINT`、`BACKUP_S3_REGION`、`BACKUP_S3_ACCESS_KEY`、`BACKUP_S3_SECRET_KEY`；用单独的私有桶，密钥只给写入权限 |
+| `BACKUP_PING_URL` | 无 | 监控地址（如 healthchecks.io）：备份成功时请求它，失败时请求 `<地址>/fail` |
+
+## 备份与恢复
+
+`docker compose up -d` 会同时启动 `backup` 服务（`backup/`）：
+
+- 每天 `BACKUP_TIME`（店铺时区）用 `pg_dump` 备份数据库到 `BACKUP_DIR`（`shop-<UTC时间>.dump`），本地图片存储时同时打包 `uploads-<时间>.tar.gz`。每份备份先用 `pg_restore --list` 校验，通过才算成功
+- 服务启动时如果 24 小时内没有成功备份，会马上补做一次（首次部署、停机之后）
+- 本机只保留 `BACKUP_KEEP_DAYS` 天。**备份和数据库在同一台机器上不算安全**：生产请配置 `BACKUP_S3_BUCKET`，每份备份都会复制到异地存储桶（S3 / R2）。脚本不会删除桶里的旧备份，请在桶上设置生命周期规则（如 30 天后删除），这样密钥只需要写入权限，服务器被入侵也删不掉异地备份
+- 超过 26 小时没有成功备份时容器变成 unhealthy（`docker compose ps` 可见）；配置 `BACKUP_PING_URL` 可以在失败或没按时备份时收到通知
+
+```bash
+docker compose run --rm backup now                  # 立即备份一次
+docker compose logs backup                          # 查看备份记录
+ls -lh backups/                                     # 本机备份文件
+
+# 恢复（会替换整个数据库；在一个事务里执行，失败时数据库保持原样）
+docker compose stop app
+docker compose run --rm --entrypoint restore.sh backup /backups/shop-<时间>.dump [/backups/uploads-<时间>.tar.gz] --yes
+docker compose start app
+```
+
+恢复前必须先停掉 app（有其他连接时脚本会拒绝执行），不带 `--yes` 只显示将要做什么。从异地桶恢复时先把文件下载到 `BACKUP_DIR`。建议上线后做一次恢复演练：恢复到临时数据库，启动应用确认能正常使用。
 
 ## 代码结构
 
@@ -117,9 +143,8 @@ com.globalshop
 
 ## 上线前建议
 
-- 图片换成 S3 / R2 / OSS + CDN（替换 `StorageService`）
-- 加订单邮件通知（下单、发货），可以用 spring-boot-starter-mail 或 SES / Postmark
+- 配置异地备份 `BACKUP_S3_BUCKET` 和监控 `BACKUP_PING_URL`，做一次恢复演练（见“备份与恢复”）
 - 需要代收税费时开启 Stripe Tax，在 `StripePaymentGateway` 里加 `automatic_tax[enabled]=true`
 - 多币种：目前全站一个结算币种；如需多币种，按地区切换 `currency` 并维护价格表
-- 放在 HTTPS 反向代理后面（已开启 `forward-headers-strategy`），会话 cookie 设为 `secure`
-- 完善隐私政策、退换货政策页面和 Cookie 提示（GDPR）
+- 放在 HTTPS 反向代理后面（已开启 `forward-headers-strategy`），会话 cookie 设为 `secure`；代理必须覆盖 `X-Forwarded-For`（登录限流按它取 IP）
+- 政策页（`/returns`、`/privacy`）上线前请法务审核，补上公司法定名称和地址
