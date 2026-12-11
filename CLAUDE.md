@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 68 个，含集成测试）
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 71 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常

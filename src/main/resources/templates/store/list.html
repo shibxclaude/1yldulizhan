@@ -24,11 +24,26 @@
         </form>
     </div>
 
-    <div class="empty" th:if="${page.isEmpty()}">
-        <h2 th:text="${q != null and !q.isBlank()} ? 'Nothing matches “' + ${q} + '”' : 'Nothing here yet'">No products found</h2>
-        <p th:if="${q != null and !q.isBlank()}">Check the spelling, or try a broader word like “cotton” or “bag”.</p>
-        <p th:unless="${q != null and !q.isBlank()}">This collection is empty for now. Everything in stock is in Shop all.</p>
-        <div class="actions"><a class="btn" th:href="@{/products}">Browse all products</a></div>
+    <div class="empty" th:if="${page.isEmpty()}" th:with="searching=${q != null and !q.isBlank()}">
+        <th:block th:if="${page.totalElements > 0}">
+            <h2>Past the last page</h2>
+            <p th:text="'There ' + (${page.totalElements == 1} ? 'is 1 item' : 'are ' + ${page.totalElements} + ' items') + ' here, on ' + ${page.totalPages} + (${page.totalPages == 1} ? ' page.' : ' pages.')">There are 30 items here, on 3 pages.</p>
+            <div class="actions"><a class="btn" th:href="@{${baseUrl}(q=${q}, sort=${sort})}">Back to page 1</a></div>
+        </th:block>
+        <th:block th:if="${page.totalElements == 0 and searching}">
+            <h2 th:text="'Nothing matches “' + ${q} + '”'">Nothing matches “wool”</h2>
+            <p>Check the spelling, or try a broader word like “cotton” or “bag”.</p>
+            <div class="actions"><a class="btn" th:href="@{/products}">Browse all products</a></div>
+        </th:block>
+        <th:block th:if="${page.totalElements == 0 and !searching and category != null}">
+            <h2>Nothing here yet</h2>
+            <p>This collection is empty for now. Everything in stock is in Shop all.</p>
+            <div class="actions"><a class="btn" th:href="@{/products}">Browse all products</a></div>
+        </th:block>
+        <th:block th:if="${page.totalElements == 0 and !searching and category == null}">
+            <h2>Nothing here yet</h2>
+            <p>The first pieces are on their way. Check back soon.</p>
+        </th:block>
     </div>
     <div class="grid" th:unless="${page.isEmpty()}">
         <th:block th:each="p : ${page.content}"><article th:replace="~{store/fragments :: card(${p}, false)}"></article></th:block>

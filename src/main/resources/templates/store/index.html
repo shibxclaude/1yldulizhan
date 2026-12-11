@@ -51,8 +51,11 @@
                 </div>
                 <div class="empty" th:if="${featured.isEmpty()}">
                     <h2>The drawer is being filled</h2>
-                    <p>New pieces are on their way. In the meantime, browse everything that is in stock.</p>
-                    <div class="actions"><a class="btn" th:href="@{/products}">Browse all products</a></div>
+                    <th:block th:unless="${newArrivals.isEmpty()}">
+                        <p>New pieces are on their way. In the meantime, browse everything that is in stock.</p>
+                        <div class="actions"><a class="btn" th:href="@{/products}">Browse all products</a></div>
+                    </th:block>
+                    <p th:if="${newArrivals.isEmpty()}">The first pieces are on their way. Check back soon.</p>
                 </div>
             </div>
         </div>
