@@ -67,6 +67,12 @@ management:
     web:
       exposure:
         include: health,info
+  health:
+    mail:
+      # Off: /actuator/health is for "can this app serve pages". An unset MAIL_HOST or an SMTP outage must not mark
+      # it DOWN (a load balancer would pull, an orchestrator restart, a working shop). Emails wait in the order_emails
+      # outbox and retry; failures show on the admin dashboard.
+      enabled: false
 
 shop:
   name: ${SHOP_NAME:Global Shop}
