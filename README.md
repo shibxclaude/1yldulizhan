@@ -32,11 +32,12 @@ docker compose up -d db
 
 # 2. 运行应用（mock 支付；PAYMENT_PROVIDER 没有默认值，必须显式设置）
 export PAYMENT_PROVIDER=mock
+export SHOP_DEMO_DATA=true                 # 示例商品，只用于开发
 export ADMIN_PASSWORD='change-me-please'   # 至少 10 位
 mvn spring-boot:run
 ```
 
-- 前台：http://localhost:8080 （V2 迁移自带 4 个示例商品，不需要可在首次启动前删除 `V2__demo_data.sql`）
+- 前台：http://localhost:8080 （`SHOP_DEMO_DATA=true` 时新库里有 4 个示例商品）
 - 后台：http://localhost:8080/admin ，用 `admin@example.com` / `ADMIN_PASSWORD` 登录
 
 整套容器化：`ADMIN_PASSWORD=... PAYMENT_PROVIDER=mock docker compose up -d --build`（或写进 `.env`）
@@ -70,6 +71,7 @@ SHOP_BASE_URL=https://shop.example.com
 | `SHOP_NAME` | Global Shop | 店名 |
 | `SHOP_BASE_URL` | http://localhost:8080 | 对外地址，用于支付回跳和图片绝对路径 |
 | `SHOP_CURRENCY` | USD | 结算币种（ISO 4217） |
+| `SHOP_DEMO_DATA` | false | `true` 时在新建的库里放示例商品（`db/demo/V2__demo_data.sql`），只用于开发。`SHOP_BASE_URL` 是 https 时拒绝启动；没开它建好的库，之后再打开会在 Flyway 校验时启动失败（“migration not applied to database: 2”），所以示例数据进不了正式库。已经有示例数据的旧开发库关掉它也能正常启动，数据保留 |
 | `SHOP_TIMEZONE` | Asia/Shanghai | 店铺营业时区（IANA 名称）：后台显示的时间和概览里的“今日”按它算；前台给顾客看的时间仍是 UTC |
 | `SHIPPING_FLAT_RATE` / `SHIPPING_FREE_THRESHOLD` | 8.00 / 99.00 | 运费 / 包邮门槛（0 = 不包邮） |
 | `ORDER_PAYMENT_TIMEOUT` | 35m | 未支付订单保留时长 |

@@ -73,6 +73,9 @@ shop:
   # Public URL of the site: used for payment return URLs and image links
   base-url: ${SHOP_BASE_URL:http://localhost:8080}
   currency: ${SHOP_CURRENCY:USD}
+  # true: load the sample catalog (db/demo) on a fresh development database. Refused on an https base-url;
+  # cannot be turned on later for a database created without it.
+  demo-data: ${SHOP_DEMO_DATA:false}
   # Business time zone (IANA id): admin console dates and the dashboard's "today". The storefront shows UTC.
   timezone: ${SHOP_TIMEZONE:Asia/Shanghai}
   shipping:

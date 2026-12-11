@@ -12,6 +12,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest(properties = {
         "shop.payment.provider=mock",
+        "shop.demo-data=true",
         "shop.admin.password=",
         "shop.base-url=http://localhost"
 })
@@ -24,5 +25,10 @@ public abstract class PostgresIntegrationTest {
 
     static {
         POSTGRES.start();
+    }
+
+    /** The shared container, for tests that need their own databases in it. */
+    public static PostgreSQLContainer postgres() {
+        return POSTGRES;
     }
 }

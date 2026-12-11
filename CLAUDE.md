@@ -7,7 +7,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 
 2026-12-09 已在 JDK 25.0.5 + Maven 3.9.12 + Spring Boot 4.2.0 下编译、启动并跑通（Java 代码未改动）：
 
-- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 62 个，含集成测试）
+- `mvn -B -q compile` 通过，`mvn -B test` 全部用例通过（2026-12-10 为 66 个，含集成测试）
 - `docker compose up -d db` + `mvn spring-boot:run` 启动正常，Flyway 迁移和 `ddl-auto: validate` 通过
 - 冒烟流程走通：浏览 → 加购 → 结账（含校验错误）→ mock 支付 → 后台发货 → 顾客订单页显示物流
 - `docker compose up -d --build` 整套容器化也跑通：镜像构建成功，app 以非 root 用户 `shop` 运行，下单、mock 支付、后台发货、图片上传到 `/data/uploads` 卷都正常
@@ -21,7 +21,7 @@ Java 25 · Spring Boot 4.2 · PostgreSQL 19 · Spring Data JPA (Hibernate) · Fl
 需要 JDK 25（推荐 SDKMAN：`sdk install java 25-tem`）、Maven 3.9+、Docker（跑 PG 19）。
 
 ```bash
-cp .env.example .env              # 填 ADMIN_PASSWORD（≥10 位，不加引号）；应用启动时自动读取 ./.env
+cp .env.example .env              # 填 ADMIN_PASSWORD（≥10 位，不加引号）；`SHOP_DEMO_DATA=true` 给新库放示例商品；应用启动时自动读取 ./.env
 docker compose up -d db           # PostgreSQL 19：只监听本机 127.0.0.1:5432，库/用户/密码默认都是 shop，生产用 DB_PASSWORD 换掉（compose 文件要求 ADMIN_PASSWORD，没有 .env 时先 export）
 mvn spring-boot:run               # http://localhost:8080 ，后台 /admin
 mvn -B -q compile                 # 只编译
@@ -63,7 +63,7 @@ THYMELEAF_CACHE=false mvn spring-boot:run -Dspring-boot.run.arguments="--spring.
 模板：`templates/store`（英文）、`templates/admin`（中文）、`templates/payment`。样式：`static/css/store.css`、`static/css/admin.css`。
 脚本：`static/js/app.js`（前后台共用的渐进增强：图库、数量加减、防重复提交、`data-confirm`、`select[data-autosubmit]`、未保存提醒）；页面不开 JS 也必须能用。
 CSP（`SecurityConfig.contentSecurityPolicy`）只允许本站脚本和样式：模板里不能写 `<script>` 内联代码、`onclick`/`onchange` 等内联事件、`style="..."` 属性，行为放进 `app.js`、样式放进 CSS。图片允许任意 https 来源（`S3_PUBLIC_URL` 是 http 时自动加上它的源，用于本地 RustFS）；表单提交只允许本站和 `checkout.stripe.com`。字体自托管在 `static/fonts/`（Archivo、Courier Prime）。
-数据库迁移：`db/migration/V1__init.sql`（建表）、`V2__demo_data.sql`（示例商品）、`V3__order_stock_reserved.sql`（订单是否占着库存）、`V4__spring_session.sql`（session 表）、`V5__order_checkout_token.sql`（结账防重）、`V6__payment_refunded_amount.sql`（累计退款金额）、`V7__order_emails.sql`（邮件发件箱）。
+数据库迁移：`db/migration/V1__init.sql`（建表）、`db/demo/V2__demo_data.sql`（示例商品，只在 `SHOP_DEMO_DATA=true` 时加载，见 `config/DemoDataFlyway`；生产库从 V1 直接到 V3，没有 V2；这个文件内容不能改，否则旧开发库校验失败）、`V3__order_stock_reserved.sql`（订单是否占着库存）、`V4__spring_session.sql`（session 表）、`V5__order_checkout_token.sql`（结账防重）、`V6__payment_refunded_amount.sql`（累计退款金额）、`V7__order_emails.sql`（邮件发件箱）。
 
 ## 前端设计
 
